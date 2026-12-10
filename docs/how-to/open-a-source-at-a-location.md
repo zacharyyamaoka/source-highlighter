@@ -2,6 +2,8 @@
 
 Contract [§7](../explanation/contract.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24): one static page, no server.
 
+<img src="/source-highlighter/showcase/media/viewers/open-also.jpg" alt="open.html: the LRS-350-36 rated power boxed, four other values on the same PDF faint, and the &quot;4 other marks&quot; checkbox" loading="lazy">
+
 ```text
 open.html?src=sources/lrs-350.pdf&where=page%3D2%26text%3D349.2W&label=Rated%20power&url=https%3A%2F%2Fwww.meanwell.com%2FLRS-350-SPEC.PDF
 ```

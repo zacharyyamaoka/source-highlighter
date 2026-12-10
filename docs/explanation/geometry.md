@@ -2,6 +2,11 @@
 
 The rule the static and the live form both draw by, and how HTML Locations resolve.
 
+<figure markdown>
+![A page box drawn on the J60 PDF above, and four html ranges drawn on the archived CubeMars AK80-9 page below, both in the box style](../assets/anchoring.jpg)
+<figcaption>Real output of <code>render()</code> on two test fixtures. Top: geometry-anchored, a <code>{page, box}</code> scaled by the page size. Bottom: text-anchored, each <code>{html}</code> Location resolved to a DOM Range and boxed per line.</figcaption>
+</figure>
+
 Lengths are in **source units**: PDF points, image pixels, CSS pixels for HTML and text; a render at zoom or
 scale `s` multiplies them by `s`.
 
@@ -10,6 +15,12 @@ scale `s` multiplies them by `s`.
 - `box`: an outline `width` thick just outside the rectangle; `underline`: a line under each line of the target, end
   to end (PDF and image: a bar `width` thick just below the padded box; HTML and text: the text's own underline, unbroken
   at descenders); `spotlight` / `blackout`: everything on the page outside the union of rectangles is covered.
+
+<figure markdown>
+![The same three Locations on the J60 datasheet drawn in each style: highlight, box, underline, spotlight, blackout](../assets/styles.jpg){ width="640" }
+<figcaption>The five styles, same three Locations, defaults only (<code>scripts/build_docs_media.py</code>).</figcaption>
+</figure>
+
 - Marks of one style that overlap show one tint, like a highlighter pen; separate layers stack.
 - Defaults (`STYLE_DEFAULTS`, the same table in Python and JS, test-enforced): highlight `#ffe600` at 0.45,
   box/underline `#e5322d` 2 units wide, spotlight black at 0.6, blackout black at 1.

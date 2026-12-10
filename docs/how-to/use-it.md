@@ -10,6 +10,11 @@ uv run source-highlighter tests/fixtures/j60-joint.pdf --locations tests/fixture
 The CLI prints `{"outputs", "marks", "unresolved"}` as JSON; unresolvable Locations are also named on stderr.
 Options: `--color --opacity --padding --width --label --page N --scale S --twin shot.jpg --pdf marked.pdf --layout-width W`.
 
+<figure markdown>
+![The CLI's spotlight PNG: the J60 spec table dimmed except four cited values](../assets/cli-spotlight.jpg)
+<figcaption>What that command writes (page 2, cropped): four Locations spotlit on the J60 datasheet.</figcaption>
+</figure>
+
 ```python
 from source_highlighter import render
 result = render("datasheet.pdf", locations, "box", "marked.png")   # locations: list, {"layers": [...]} or a .json path

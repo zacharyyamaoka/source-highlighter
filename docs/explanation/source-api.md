@@ -20,6 +20,11 @@ with the locations added (an exact duplicate is dropped). `.show(style)` / `.sav
 that style, plus `color=`, `opacity=`, `padding=`, `label=`; the value itself does not change. Layers in their own
 styles still work: `src.highlight(a, "box").highlight(b, "underline").show()` draws two layers.
 
+<figure markdown>
+![The same highlights drawn in each of the five styles](../assets/styles.jpg){ width="640" }
+<figcaption>One <code>Highlighted</code>, five draws: the locations stay, only the style passed to <code>.save()</code> changes.</figcaption>
+</figure>
+
 `Source` is one frozen type however it is made (`from_url`, `from_file`, `from_text`, `from_bundle` for an
 `markdownify capture` folder, `from_dict`); its verbs are `.capture(config)` and `.highlight(locations)`
 (= `highlight(src, locations)`) → `Highlighted`, which `.highlight()`s more, `.restyled()`, `.show()`s (browser, notebook, or nothing: `SOURCE_HIGHLIGHTER_BACKEND=none`) or `.save()`s.

@@ -19,3 +19,16 @@ result = src.highlight([TableCell(3, 2), "page=2&xywh=percent:19,30.9,6.4,0.8"],
 print(len(result.marks), "drawn")
 for entry in result.unresolved:
     print(entry.location, "→", entry.reason)
+
+# %%
+# What was drawn: the one box that fit. The refused table cell left no mark anywhere on the page.
+
+import matplotlib.pyplot as plt
+from PIL import Image
+
+page = Image.open(result.outputs[0])
+fig, axis = plt.subplots(figsize=(10, 1.7))
+axis.imshow(page.crop((0, int(page.height * 0.27), page.width, int(page.height * 0.35))))
+axis.set_title(f"{len(result.marks)} drawn · {len(result.unresolved)} refused (reported above, not guessed)")
+axis.axis("off")
+fig.tight_layout()

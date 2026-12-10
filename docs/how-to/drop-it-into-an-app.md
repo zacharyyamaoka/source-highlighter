@@ -2,6 +2,20 @@
 
 Wire the ES module into your own app: clicks, ids, labels, links, markdown and the best-effort Locations.
 
+
+```mermaid
+sequenceDiagram
+  participant App as Your app
+  participant M as source-highlighter.js
+  participant S as Source on screen
+  App->>M: highlight(el, {source, locations, style})
+  M->>S: render it (PDF.js · img · sandboxed iframe · pre)
+  M->>S: draw marks over it
+  M-->>App: ready → {marks, unresolved}
+  S-->>App: click on a mark → "highlight-click" {id, label, href, …}
+  App->>M: update(locations, style) · focus(id)
+```
+
 The module only displays; what a click means is the host's. Four lines:
 
 ```js
