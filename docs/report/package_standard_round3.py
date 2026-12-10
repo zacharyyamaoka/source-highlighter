@@ -8,14 +8,15 @@ import html
 from pathlib import Path
 
 TREE = """my-package/
-├─ README.md            the map: overview · install · quick start · scope · docs · built on · used by
+├─ README.md            the map: overview · install · quick start · scope · docs · decisions · built on · used by
 ├─ package.toml         facts about itself: name, one_line, links, [[built_on]]
-├─ AGENTS.md            the standard, for agents
+├─ AGENTS.md            the standard + the generated "Record decisions" block
 ├─ mkdocs.yml           Material; tabs = Home · Tutorial · Gallery · How-to · Reference · Explanation
 ├─ docs/
 │  ├─ index.md          includes the README's marked sections (written once)
 │  ├─ tutorial/  how-to/  reference/ (from docstrings)
-│  └─ explanation/      contract.md · peps/ · graph.md (Built on · Used by)
+│  ├─ explanation/      contract.md · graph.md (Built on · Used by)
+│  └─ peps/             NNNN-slug.md decision records (0001 shipped) → Decisions page, newest first
 ├─ python/              the readable source of truth
 │  ├─ src/<module>/  tests/  examples/plot_NN_*.py  (→ the gallery, run every build)
 │  └─ pyproject.toml    dev + docs groups; .python-version 3.13
@@ -53,6 +54,7 @@ One command makes a new package. <code>copier update</code> later pulls template
   <ul><li>Tabs: Home · Tutorial · Gallery · How-to · Reference · Explanation.</li>
   <li>Plugins: mkdocs-gallery and mkdocstrings.</li>
   <li>Move to Zensical, which reads <code>mkdocs.yml</code>, once it's out of beta and runs plugins.</li></ul></li>
+<li><b>Decisions</b> (the package decisions standard, folded in on 2026-12-10): records live in <code>docs/peps/</code>, each with Bases frontmatter. The Decisions page lists them newest first, with superseded ones struck through. The README shows the 3 newest, and <code>AGENTS.md</code> gets its block from <code>decisions.py agents</code>.</li>
 <li><b>Graph:</b> <code>package.toml</code> lists only this package's own <code>[[built_on]]</code>. <code>tools/package_graph.py --write --roots ~</code> generates both tables, and <code>--check</code> runs in CI.</li>
 </ul>
 <pre class="tree">{html.escape(TREE)}</pre>
