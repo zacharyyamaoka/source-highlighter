@@ -13,6 +13,22 @@ One job: **source + locations + style in → the source, highlighted, out.** The
 
 **Landing page, with the API and a gallery: <https://zacharyyamaoka.github.io/source-highlighter/>**
 
+## Scope
+
+**In scope:**
+- Anchoring a Location on a source: exactly those characters or that box, or a refusal that says why.
+- Painting it in one of the five styles.
+- Two output forms: static (PNG / marked PDF / HTML page) and live (the ES module).
+- `open.html`: a bare static page that opens one source at one cited spot from a URL (§7).
+
+**Out of scope, and where to look instead:**
+- **Deciding *what* to mark.** The caller does that: [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) or [markdownify](https://github.com/zacharyyamaoka/markdownify).
+- **Capturing and storing sources.** Use `markdownify capture`; `Source.capture()` only calls it.
+- **A document viewer app**, with a library, search, navigation and so on. This package is the plumbing that goes inside one. Build your own around the ES module, the way [robotparts.dev](https://robotparts.dev)'s datasheet pages and the blackbox_agent dashboard's Sources do (see [Used by](#used-by)).
+- **Turning "this value" into a Location.** That is the describing step below this package (CONTRACT §2).
+
+Built on ↓ · Used by ↓: together they place this package in the dependency graph.
+
 ## The `Source` API (PEP 0001)
 
 ```python
@@ -215,7 +231,9 @@ bands around their Locations (`scripts/crop_snapshots.py`). `scripts/make_fixtur
 `tests/test_acceptance.py` is the ruler (oracle: markdownify's round-trip truth in `tests/fixtures/roundtrip/`).
 The Pages workflow runs the whole suite on every push and the landing page shows the result, per test, with the commit.
 
-## Stock parts
+## Built on
+
+Everything here is off the shelf except what's listed under *Built here*.
 
 | Stock part | Used for | License |
 |---|---|---|
@@ -233,5 +251,24 @@ The Pages workflow runs the whole suite on every push and the landing page shows
 | [PDF open parameters](https://www.rfc-editor.org/rfc/rfc8118.html) `#page=N&search=` (+ pdf.js `phrase=true`) | the live link to a PDF: opened at its page, the quote searched and highlighted | standard |
 | numpy, pdfplumber, pytest (dev only) | pixel measurements, fixture generation, tests | BSD-3 / MIT / MIT |
 
+**Built here, because no stock part does it:**
+- The five styles as one measured rule across both forms.
+- Refusing an ambiguous anchor instead of guessing.
+- The `Source` type ([source_msgs](packages/source_msgs), stdlib only, PEP 0001).
+- `open.html`.
+
 PyMuPDF (AGPL) is deliberately not used. rough-notation (MIT) would give box/underline a hand-drawn look; v0
 draws plain rectangles so the two forms can be measured against each other.
+
+## Used by
+
+<!-- WHY (Zach, 2026-12-10): Built on + Used by put this package in the dependency graph, like wikilinks. Hand-kept for now;
+the package standard (reports/package-template-proposals-2026-12-10.html §5) generates it from the others' declarations. -->
+
+| Project | Uses it for |
+|---|---|
+| [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) | writes every extracted value's `where` with `source_msgs` selectors |
+| [robotparts.dev](https://robotparts.dev) | "See it in the source": opens a datasheet at the cited value |
+| [blackbox_agent](https://github.com/zacharyyamaoka/blackbox_agent) dashboards | the Sources panel, which vendors `open.html` to open each reference at its spot |
+| [markdownify](https://github.com/zacharyyamaoka/markdownify) | its round-trip reports; its truth is this package's test oracle |
+| Clank's Markdownify view | the source pane next to the markdown |
