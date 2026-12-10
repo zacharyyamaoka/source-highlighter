@@ -1,4 +1,4 @@
-"""The API gate: one test per promise in README `## API`, calling it exactly as a user would.
+"""The API gate: one test per promise in the API list (docs/reference/index.md, "At a glance"; was README `## API`), calling it exactly as a user would.
 
 Public imports only (`source_highlighter`, the `source-highlighter` CLI's `main`, the shipped `open.html`, the ES
 module, `scripts/vendor.py`), real fixtures from tests/fixtures, no internet (a local http.server where a URL is
