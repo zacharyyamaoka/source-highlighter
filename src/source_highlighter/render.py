@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image
-from source_msgs import Source
+from source_capture import Source
 
 from .browser import render_in_browser, write_text_page
 from .geometry import (

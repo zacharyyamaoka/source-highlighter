@@ -1,16 +1,17 @@
 """Source Highlighter: source + locations + style in, the source highlighted out (CONTRACT.md).
 
-    from source_highlighter import Source, PageBox
-    Source.from_file("datasheet.pdf").highlight(PageBox(2, 0.61, 0.40, 0.07, 0.02), "box").show()
+    from source_highlighter import PageBox, Source, highlight
+    highlight(Source.from_file("datasheet.pdf"), PageBox(2, 0.61, 0.40, 0.07, 0.02)).show("box")
+    Source.from_url(url).capture().highlight(a).highlight(b).show("spotlight")     # the same, chained
 
-`Source`, the selectors and `Highlighted` are source_msgs' (PEP 0001), re-exported so one import does it all.
+Source in, Highlighted out (Zach, 2026-12-10). `Source` and the selectors are source_capture's (PEP 0001, amended
+2026-12-10), re-exported so one import does it all; `Highlighted` and `highlight()` are this package's.
 """
 
 __version__ = "0.1.0"
 
-from source_msgs import (
+from source_capture import (
     Css,
-    Highlighted,
     Note,
     Page,
     PageBox,
@@ -25,6 +26,7 @@ from source_msgs import (
 )
 
 from .api import highlight
+from .highlighted import Highlighted, Layer
 from .geometry import STYLE_DEFAULTS, STYLES, Mark, Rect, RenderResult, Style, Unresolved, normalize_style
 from .render import render, source_kind
 
@@ -33,6 +35,7 @@ __all__ = [
     "STYLE_DEFAULTS",
     "Css",
     "Highlighted",
+    "Layer",
     "Mark",
     "Note",
     "Page",

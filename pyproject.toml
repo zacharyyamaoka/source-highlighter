@@ -7,9 +7,10 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    # WHY a git tag reference: source-msgs (PEP 0001) is not on PyPI. It was split out of packages/source_msgs into its
-    # own public repo on 2026-12-10 (PEP 0001 §7); a tag pin means a source_msgs change never lands here unasked.
-    "source-msgs @ git+https://github.com/zacharyyamaoka/source_msgs@v0.2",
+    # WHY source-capture (PEP 0001, amended 2026-12-10): Source and the selectors live there now ("Raw in, Source out";
+    # source_msgs is archived) and this package builds on them ("Source in, Highlighted out"). Core only — no browser
+    # extra; this package brings its own Playwright. A git tag pin: not on PyPI, and a change never lands here unasked.
+    "source-capture @ git+https://github.com/zacharyyamaoka/source_capture@v0.3",
     "pillow>=13.0.0",
     "playwright>=1.64.1",
     "pypdfium2>=5.14.0",
@@ -32,6 +33,9 @@ packages = ["src/source_highlighter"]
 # so both forms share a single implementation. The wheel carries a copy; a checkout reads js/ directly.
 [tool.hatch.build.targets.wheel.force-include]
 "js/source-highlighter.js" = "source_highlighter/js/source-highlighter.js"
+# WHY still named source-msgs.js after source_msgs folded into source_capture (2026-12-10): open.js imports it by
+# name and robotparts' site/static/vendor/source-highlighter/ vendors it under that name (VENDOR.json hashes it);
+# a rename would break every vendored copy for no behaviour change. It is the JS port of source_capture.selectors.
 "js/source-msgs.js" = "source_highlighter/js/source-msgs.js"
 "js/vendor" = "source_highlighter/js/vendor"
 "js/like-obsidian" = "source_highlighter/js/like-obsidian"

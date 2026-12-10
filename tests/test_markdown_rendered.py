@@ -4,7 +4,7 @@
 A Location still counts into the markdown source; on the rendered note it anchors on the same text.
 
 The oracle is the rendered DOM's own table, read here and not by the module: a word the source puts in table row r,
-column c (parsed from the GFM below, independently of source_msgs) must be marked inside that row and column's
+column c (parsed from the GFM below, independently of source_capture.selectors) must be marked inside that row and column's
 <td>/<th>. That is where a repeated value ("24 V" in two model columns) would land wrong.
 """
 

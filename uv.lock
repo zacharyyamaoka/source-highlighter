@@ -656,6 +656,11 @@ wheels = [
 ]
 
 [[package]]
+name = "source-capture"
+version = "0.3.0"
+source = { git = "https://github.com/zacharyyamaoka/source_capture?rev=v0.3#a21539809137214ce5e658711811cfe20c0fb6af" }
+
+[[package]]
 name = "source-highlighter"
 version = "0.1.0"
 source = { editable = "." }
@@ -663,7 +668,7 @@ dependencies = [
     { name = "pillow" },
     { name = "playwright" },
     { name = "pypdfium2" },
-    { name = "source-msgs" },
+    { name = "source-capture" },
 ]
 
 [package.dev-dependencies]
@@ -678,7 +683,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "playwright", specifier = ">=1.64.1" },
     { name = "pypdfium2", specifier = ">=5.14.0" },
-    { name = "source-msgs", git = "https://github.com/zacharyyamaoka/source_msgs?rev=v0.2" },
+    { name = "source-capture", git = "https://github.com/zacharyyamaoka/source_capture?rev=v0.3" },
 ]
 
 [package.metadata.requires-dev]
@@ -687,11 +692,6 @@ dev = [
     { name = "pdfplumber", specifier = ">=0.11.10" },
     { name = "pytest", specifier = ">=9.2.0" },
 ]
-
-[[package]]
-name = "source-msgs"
-version = "0.2.0"
-source = { git = "https://github.com/zacharyyamaoka/source_msgs?rev=v0.2#9a9027cfaa5db2b930881bc2a75e10b604ea138a" }
 
 [[package]]
 name = "typing-extensions"

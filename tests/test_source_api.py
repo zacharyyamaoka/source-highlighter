@@ -53,10 +53,27 @@ def page_box(location: dict, **extras) -> PageBox:
 
 
 def test_source_and_selectors_are_reexported():
-    import source_msgs
+    import source_capture
 
-    assert source_highlighter.Source is source_msgs.Source
-    assert source_highlighter.PageBox is source_msgs.PageBox
+    assert source_highlighter.Source is source_capture.Source
+    assert source_highlighter.PageBox is source_capture.PageBox
+
+
+def test_highlight_takes_a_source_or_a_highlighted_and_the_methods_are_it():
+    """Zach, 2026-12-10: highlight(Source, locs) -> Highlighted; highlight(Highlighted, more) accumulates; the
+    methods (Source.highlight, Highlighted.highlight) only chain into it."""
+    from source_highlighter import Highlighted, highlight
+
+    source = Source.from_file(J60_PDF)
+    first, second = page_box(J60["peak-torque-j60-6"]), page_box(J60["weight-j60-6"])
+    once = highlight(source, first)
+    assert isinstance(once, Highlighted) and once.source is source
+    twice = highlight(once, second)
+    assert [location.compact() for location in twice.layers[0].locations] == [first.compact(), second.compact()]
+    assert len(once.layers[0].locations) == 1  # immutable: the first value is unchanged
+    chained = source.highlight(first).highlight(second)
+    assert [layer.locations for layer in chained.layers] == [layer.locations for layer in twice.layers]
+    assert [layer.style for layer in chained.layers] == [(("name", "highlight"),)]
 
 
 def test_pdf_page_box_draws_where_the_fixture_box_draws(tmp_path):

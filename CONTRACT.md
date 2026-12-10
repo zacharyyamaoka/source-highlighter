@@ -12,7 +12,7 @@ groundings and the extractor's `values.json` groundings are Locations.
 ## 1. Source
 
 A file: PDF, image (PNG/JPEG/WebP), HTML, or text (markdown / plain). In Python it is the frozen `Source` type
-(`source_msgs`, PEP 0001), whose `to_dict()` is the §5 `source` object. Optionally a *visual twin* for HTML: a
+(`source_capture.Source`, PEP 0001 — formerly `source_msgs`), whose `to_dict()` is the §5 `source` object. Optionally a *visual twin* for HTML: a
 full-page screenshot taken when the page was fetched, so an archived page can be shown without its live CSS and
 images (raw HTML alone does not render faithfully offline).
 
@@ -156,7 +156,7 @@ open.html?refs=<refs.json>&focus=<ref id>[&…any parameter above, which wins ov
 | Parameter | Meaning |
 |---|---|
 | `src` (required) | the stored copy, a URL relative to `open.html` (or absolute; another origin needs CORS) |
-| `where` (repeatable) | a place: a source_msgs compact selector (PEP 0001 §6 — `page=2&xywh=percent:61,40,7,2`, `page=2&text=350.4W`, `text=Rated%20torque-,9,-Outer`, `table=1&row=7&col=3`, …; robot_models' `Stated.where` / `.anchor` as stored), percent-encoded as one query value; or a §2 Location as JSON — an html Location carrying `source_range` + `xpath` + `text_quote` has no single compact string |
+| `where` (repeatable) | a place: a source_capture compact selector (PEP 0001 §6 — `page=2&xywh=percent:61,40,7,2`, `page=2&text=350.4W`, `text=Rated%20torque-,9,-Outer`, `table=1&row=7&col=3`, …; robot_models' `Stated.where` / `.anchor` as stored), percent-encoded as one query value; or a §2 Location as JSON — an html Location carrying `source_range` + `xpath` + `text_quote` has no single compact string |
 | `quote` | the source's own words for the value, shown in the header verbatim; on a PDF, HTML or text source also found and highlighted (on the page of the first `where` that names one); on an image shown only — an image has no text |
 | `label`, `url`, `retrieved`, `sha256` | what the value is; the original URL (the live link, highlighted by the browser as in §6); the access date (the stored link's date); the stored copy's sha256, checked in the browser — other bytes are said, amber |
 | `also` (repeatable, added 2026-12-10) | another value cited on the same stored copy, as `<label>\|<place>`: everything before the first `\|` is its label, the rest a place in `where`'s encoding (compact selector or JSON; a place holding a `\|` with no label is written `\|<place>`). Drawn faint beside the cited mark, never counted in the status |

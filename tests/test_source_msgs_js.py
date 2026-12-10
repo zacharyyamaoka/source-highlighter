@@ -1,4 +1,4 @@
-"""js/source-msgs.js is source_msgs' compact selectors in the browser (open.html reads `where=` with it). The Python
+"""js/source-msgs.js is source_capture.selectors' compact selectors (formerly source_msgs) in the browser (open.html reads `where=` with it). The Python
 package is the oracle: on one corpus — every selector kind, the fixtures' own Locations, robot_models-style anchors,
 escapes, non-BMP text and malformed strings — both must read the same selector, make the same CONTRACT §2 Location
 for every source kind (or refuse it with the same reason), and write the same compact string."""
@@ -10,8 +10,8 @@ import urllib.parse
 from dataclasses import fields
 
 import pytest
-from source_msgs import PageBox, TextQuote, Unconvertible, from_location, parse
-from source_msgs.selectors import Css, Note, Page, TableCell, TextPosition, XPath
+from source_capture import PageBox, TextQuote, Unconvertible, from_location, parse
+from source_capture.selectors import Css, Note, Page, TableCell, TextPosition, XPath
 
 from .conftest import FIXTURES
 
@@ -148,7 +148,7 @@ def test_the_js_port_reads_writes_and_converts_like_source_msgs(harness):
 
 def test_quote_value_matches_python_percent_encoding(harness):
     samples = ["Rated torque (Nm)", "a, b & c-d = e", "堵转扭矩", "x+y/z#w?", "100%", "𝜏 · N·m", "~_.-!*'()"]
-    from source_msgs.selectors import _quote
+    from source_capture.selectors import _quote
 
     got = harness.evaluate(
         """async (samples) => { const msgs = await import("/js/source-msgs.js");

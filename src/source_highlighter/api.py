@@ -1,6 +1,6 @@
 """The Source API's drawing half (PEP 0001 §5): `Highlighted.save()` and `.show()` land here.
 
-source_msgs holds the types (stdlib only); this module turns a Highlighted into the CONTRACT §2 layers `render()` has
+source_capture holds Source and the selectors (stdlib only), `highlighted.py` the Highlighted value; this module turns a Highlighted into the CONTRACT §2 layers `render()` has
 always drawn, so a selector and the dict it stands for draw the same pixels (tests/test_source_api.py).
 """
 
@@ -16,7 +16,9 @@ import webbrowser
 from pathlib import Path
 from typing import Any
 
-from source_msgs import Highlighted, Source
+from source_capture import Source
+
+from .highlighted import Highlighted, accumulate
 
 from .geometry import RenderResult, Unresolved
 from .render import render
@@ -32,9 +34,20 @@ def as_source(source: Any) -> Source:
     return Source.from_url(text) if text.startswith(("http://", "https://")) else Source.from_file(text)
 
 
-def highlight(source: Any, locations: Any, style: Any = "highlight", **style_options: Any) -> Highlighted:
-    """The one-liner: `highlight("datasheet.pdf", "page=2&xywh=percent:61,40,7,2", "box").show()`."""
-    return as_source(source).highlight(locations, style, **style_options)
+def highlight(target: Any, locations: Any, style: Any = None, **style_options: Any) -> Highlighted:
+    """Source in, Highlighted out — THE implementation behind `Source.highlight()` and `Highlighted.highlight()`.
+
+        highlight(source, locations)          -> Highlighted
+        highlight(highlighted, more)          -> Highlighted   # accumulates onto it; a new value, the old unchanged
+        highlight("datasheet.pdf", "page=2&xywh=percent:61,40,7,2").show("box")
+
+    target: a Source, a Highlighted, an http(s) URL (a link, captured when drawn) or a file path.
+    WHY style is optional and comes last (Zach, 2026-12-10): the style is chosen when it is drawn —
+    `.show("spotlight")`, `.save(path, "box")`; a style given here still names the layer (callers group by it).
+    """
+    if isinstance(target, Highlighted):
+        return accumulate(target, locations, style, **style_options)
+    return Highlighted.of(as_source(target), locations, style, **style_options)
 
 
 def _layers_for_render(highlighted: Highlighted, kind: str | None = None) -> tuple[list[dict], list[list[int]], list[Unresolved]]:

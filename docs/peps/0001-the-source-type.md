@@ -12,6 +12,8 @@ tags: [decision]
 
 - **Date:** 2026-11-16 · **Status:** accepted and built (`packages/source_msgs`, re-exported by `source_highlighter`); split into its own
   public repo [source_msgs](https://github.com/zacharyyamaoka/source_msgs) on 2026-12-10 (§7).
+- **Amended 2026-12-10 (§9):** `Source` and the selectors moved into source_capture, `Highlighted` into this package;
+  source_msgs is archived.
 - **Source:** Zach, 2026-11-16 (vault `PROJECT - Source Highlighter.md`): "I want like a generic "source" type that I
   can easily pass into any of these things … defining a "standard" with set fields so everything can communicate
   together." And: "So how do I make a source right? maybe entry points but all the same output. Whether its URL, or
@@ -179,3 +181,32 @@ pin. The acceptance test `test_a_box_made_on_different_bytes_is_refused` held th
 Everything here is additive: `git revert` of the commit that added `packages/source_msgs` and the new modules.
 The 2026-12-10 split is undone by `git revert` of the commit that deleted `packages/source_msgs`.
 The CONTRACT §2 addition (`html.css`) is one more optional key; old Locations never carry it.
+
+## 9. Amendment, 2026-12-10: Source moves to source_capture, Highlighted to source-highlighter
+
+Zach, 2026-12-10: "source_msgs should probably not exist ... it should live with source capture as that is basically
+what creates the source... Raw in, Source out. 100% Source should live there as basically everything that uses the
+Source needs the capture code. Highlighting and stuff is something you build on top of the Source: Source in,
+HighlightedSource out ... keep Source super minimal." And on the API: "For ergonomics Source could also expose a
+source.highlight() so we can efficiently chain, but internally it can just call highlight(self, locs)."
+
+What changed (the sections above are kept as decided; this supersedes them where they differ):
+
+- **`Source`** (+ `FrozenDict`, `KINDS`, `cache_root`, media sniffing) and **the selectors** (`PageBox`, `TextQuote`, …,
+  `parse`, `from_location`) live in [source_capture](https://github.com/zacharyyamaoka/source_capture) from v0.3, whose
+  core stays stdlib-only (criterion C1 still holds; its `tests/test_stdlib_only.py` measures it). The selectors went
+  there, not here, because their main readers and writers never draw — datasheet-extractor writes a value's `where`,
+  robotparts' tests parse it — and must not install pypdfium2/Pillow/Playwright to read a string.
+- **`Source` is minimal:** constructors, identity, JSON, `.capture(config)` (returns the saved Source, so it chains;
+  `source_capture.capture(source, config)` returns the full `Resolved`) and `.highlight(locations)`, a thin lazy call
+  into this package. `.to_markdown()` is gone (Markdownify's job); `capture(using=...)` is gone (source_capture is the
+  one backend, stdlib at its core).
+- **`Highlighted` / `Layer`** live here (`source_highlighter.highlighted`). `highlight(target, locations)` is the one
+  implementation: a Source in → a new Highlighted; a Highlighted in → a new one with the locations accumulated.
+  `Source.highlight` and `Highlighted.highlight` only call it. The style is chosen at `.show(style)` /
+  `.save(path, style)`; a style given to `highlight()` still names a layer, for the callers that group by it.
+- source-highlighter depends on `source-capture @ …source_capture@v0.3` instead of source-msgs; the mutual
+  source_msgs ↔ source_capture tag pins are gone. `js/source-msgs.js` keeps its name (vendored copies load it by
+  name); it is the JS port of `source_capture.selectors`.
+- Undo: `git revert` of the 2026-12-10 commits in source_capture, source-highlighter and each consumer, then
+  `gh repo unarchive zacharyyamaoka/source_msgs`; source_msgs' tags v0.1/v0.2 still install meanwhile.

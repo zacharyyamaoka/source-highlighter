@@ -86,10 +86,12 @@ Built on ↓ · Used by ↓: together they place this package in the dependency 
 ## The `Source` API (PEP 0001)
 
 ```python
-from source_highlighter import Source, PageBox, TextQuote
+from source_highlighter import PageBox, Source, highlight
 
 src = Source.from_file("tests/fixtures/j60-joint.pdf")            # or Source.from_url(url).capture(), from_text(...)
-marked = src.highlight("page=2&xywh=percent:19.2,30.9,6.4,0.8").highlight(PageBox(2, 0.19, 0.31, 0.07, 0.01))
+marked = highlight(src, "page=2&xywh=percent:19.2,30.9,6.4,0.8")  # Source in, Highlighted out
+marked = highlight(marked, PageBox(2, 0.19, 0.31, 0.07, 0.01))     # a Highlighted in: the locations accumulate
+marked = src.highlight("page=2&xywh=percent:19.2,30.9,6.4,0.8").highlight(PageBox(2, 0.19, 0.31, 0.07, 0.01))  # the same, chained
 marked.show("spotlight")                                           # style at show time; headless under pytest / no display
 marked.save("marked.png", "box", color="#d33")                     # same highlights, another style
 ```
@@ -102,12 +104,14 @@ that style, plus `color=`, `opacity=`, `padding=`, `label=`; the value itself do
 styles still work: `src.highlight(a, "box").highlight(b, "underline").show()` draws two layers.
 
 `Source` is one frozen type however it is made (`from_url`, `from_file`, `from_text`, `from_bundle` for an
-`markdownify capture` folder, `from_dict`); its verbs are `.capture()`, `.to_markdown()` and `.highlight(locations, style)`
-→ `Highlighted`, which `.highlight()`s more, `.restyled()`, `.show()`s (browser, notebook, or nothing: `SOURCE_HIGHLIGHTER_BACKEND=none`) or `.save()`s.
+`markdownify capture` folder, `from_dict`); its verbs are `.capture(config)` and `.highlight(locations)`
+(= `highlight(src, locations)`) → `Highlighted`, which `.highlight()`s more, `.restyled()`, `.show()`s (browser, notebook, or nothing: `SOURCE_HIGHLIGHTER_BACKEND=none`) or `.save()`s.
 Locations are eight selectors in two families — text-anchored `TextQuote`, `TextPosition`, `XPath`, `Css`,
 `TableCell`, `Note`; geometry-anchored `PageBox`, `Page` — each with a compact string (`text=…`, `char=…`,
-`page=…&xywh=percent:…`) and a CONTRACT §2 dict. The types live in `packages/source_msgs`, a stdlib-only package the
-other source apps can import without this one; why and how: [docs/peps/0001-the-source-type.md](docs/peps/0001-the-source-type.md).
+`page=…&xywh=percent:…`) and a CONTRACT §2 dict. `Source` and the selectors live in
+[source_capture](https://github.com/zacharyyamaoka/source_capture) ("Raw in, Source out"), stdlib only at its core, so
+the other source apps can import them without this one; `Highlighted` lives here ("Source in, Highlighted out").
+Markdown of a source is [markdownify](https://github.com/zacharyyamaoka/markdownify)'s. Why and how: [docs/peps/0001-the-source-type.md](docs/peps/0001-the-source-type.md).
 The landing page is built by `uv run python scripts/build_site.py --gim DIR` into `site/`; `.github/workflows/pages.yml`
 runs the test suite, writes its results into the page (`scripts/ci_tests_json.py`), stages the live gallery's files
 and deploys it.
@@ -320,7 +324,7 @@ Everything here is off the shelf except what's listed under *Built here*.
 **Built here, because no stock part does it:**
 - The five styles as one measured rule across both forms.
 - Refusing an ambiguous anchor instead of guessing.
-- The `Source` type ([source_msgs](packages/source_msgs), stdlib only, PEP 0001).
+- The `Source` type and its selectors ([source_capture](https://github.com/zacharyyamaoka/source_capture), stdlib only, PEP 0001) and `Highlighted` (here).
 - `open.html`, Lens and Peek.
 
 PyMuPDF (AGPL) is deliberately not used. rough-notation (MIT) would give box/underline a hand-drawn look; v0
@@ -333,7 +337,7 @@ the package standard (reports/package-template-proposals-2026-12-10.html §5) ge
 
 | Project | Uses it for |
 |---|---|
-| [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) | writes every extracted value's `where` with `source_msgs` selectors |
+| [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) | writes every extracted value's `where` with source_capture's selectors (the ones this package draws) |
 | [robotparts.dev](https://robotparts.dev) | "See it in the source": opens a datasheet at the cited value |
 | [blackbox_agent](https://github.com/zacharyyamaoka/blackbox_agent) dashboards | the Sources panel, which vendors `open.html` to open each reference at its spot |
 | [markdownify](https://github.com/zacharyyamaoka/markdownify) | its round-trip reports; its truth is this package's test oracle |
