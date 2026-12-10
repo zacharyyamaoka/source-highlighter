@@ -152,7 +152,9 @@ One static page, no server: it opens the stored copy, lands on the cited page sc
 for a page box and a highlight over the quote's words — both when both. `where` takes source_msgs compact selectors
 (robot_models' `Stated.where` as stored) or a §2 Location as JSON; `quote` adds the source's own words; anything it
 cannot place is said in plain words, never guessed. `also=<label>|<place>` (repeatable) draws every other value
-cited on the same stored copy faint around the cited one, with a remembered "N other marks" checkbox to hide them.
+cited on the same stored copy faint around the cited one, with a remembered "N other marks" checkbox to hide them;
+`refs=<refs.json>&focus=<id>` does the same from a Lens reference set (the focused ref bold, every other ref on the same
+file faint).
 `embed=1` is the chrome-less preview for an iframe. Put it in an
 app with one command (a flat, pinned folder: the module, `source-msgs.js` — the selectors in JS —, `open.*`, Lens,
 Peek, pdf.js, `LICENSE`; `VENDOR.json` holds the commit and every file's sha256):

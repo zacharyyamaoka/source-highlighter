@@ -520,20 +520,49 @@ def percent_box(rect, width, height) -> str:
     return f"xywh=percent:{x0 / width * 100:.4f},{y0 / height * 100:.4f},{(x1 - x0) / width * 100:.4f},{(y1 - y0) / height * 100:.4f}"
 
 
-def test_also_marks_the_other_values_faint_and_the_toggle_hides_them(chromium, http_base):
-    """The cited value is the bold, focused mark; every other value cited on the same stored copy (also=label|place)
-    is drawn faint on the page shown, counted here vs elsewhere, listed in Details, and hidden by a remembered toggle."""
+def fractions(rect, width, height) -> list[float]:
+    x0, y0, x1, y1 = rect
+    return [x0 / width, y0 / height, x1 / width, y1 / height]
+
+
+@pytest.mark.parametrize("mode", ["also", "refs"])
+def test_also_marks_the_other_values_faint_and_the_toggle_hides_them(chromium, http_base, site, mode):
+    """The cited value is the bold, focused mark; every other value cited on the same stored copy is drawn faint on the
+    page shown, counted here vs elsewhere, listed in Details, and hidden by a remembered toggle. Two ways in, one view:
+    `also=<label>|<place>` beside src/where, or `refs=<refs.json>&focus=<id>` (every other ref on the same file)."""
     width, height = page_size(2)
     rated = pdfplumber_quote(2, "349.2W")
     volts = [449.767, 73.5358, 461.5026, 81.3358]  # "36V" in the LRS-350-36 column (pdfplumber: the first of four hits)
-    also = [
-        f"DC voltage|page=2&{percent_box(volts, width, height)}",
-        "Spec heading|page=2&text=SPECIFICATION",
-        "Derating|page=3&text=Derating Curve",
-        "Nowhere|page=2&text=1234.5W",
-    ]
-    params = {"src": "../sources/lrs-350.pdf", "where": f"page=2&{percent_box(rated, width, height)}", "label": "Rated power", "also": also}
+    if mode == "also":
+        also = [
+            f"DC voltage|page=2&{percent_box(volts, width, height)}",
+            "Spec heading|page=2&text=SPECIFICATION",
+            "Derating|page=3&text=Derating Curve",
+            "Nowhere|page=2&text=1234.5W",
+        ]
+        params = {"src": "../sources/lrs-350.pdf", "where": f"page=2&{percent_box(rated, width, height)}", "label": "Rated power", "also": also}
+    else:
+        stored = {"pdf": "sources/lrs-350.pdf"}  # counts from refs.json, as Lens and Peek read it
+        refs = [
+            {"id": "dc-voltage", "label": "DC voltage", "source": {"url": "https://www.meanwell.com/LRS-350-SPEC.PDF", "stored": stored},
+             "locations": [{"page": 2, "box": fractions(volts, width, height)}]},
+            {"id": "rated-power", "label": "Rated power", "source": {"url": "https://www.meanwell.com/LRS-350-SPEC.PDF", "stored": stored},
+             "locations": [{"page": 2, "box": fractions(rated, width, height)}]},
+            {"id": "other-file", "label": "On another file", "source": {"url": "https://www.cubemars.com/product/ak80-9.html",
+             "stored": {"html": "sources/cubemars-ak80-9.html"}}, "locations": [], "quote": "Rated torque (Nm)"},
+            {"id": "heading", "label": "Spec heading", "source": {"url": "https://www.meanwell.com/LRS-350-SPEC.PDF", "stored": stored},
+             "locations": [{"page": 2, "quote": "SPECIFICATION"}]},
+            {"id": "derating", "label": "Derating", "source": {"url": "https://www.meanwell.com/LRS-350-SPEC.PDF", "stored": stored},
+             "locations": [{"page": 3, "quote": "Derating Curve"}]},
+            {"id": "nowhere", "label": "Nowhere", "source": {"url": "https://www.meanwell.com/LRS-350-SPEC.PDF", "stored": stored},
+             "locations": [{"page": 2, "quote": "1234.5W"}]},
+        ]
+        (site / "refs-lrs.json").write_text(json.dumps(refs), encoding="utf-8")
+        params = {"refs": "../refs-lrs.json", "focus": "rated-power"}
     page = open_view(chromium, http_base, params, storage={"sh-open:details": "open"})
+    if mode == "refs":
+        assert page.evaluate("() => document.querySelector('.o-label').textContent") == "Rated power"  # from the focused ref
+    # the other ref's file is not this one: it is never drawn or listed
     measured = page.evaluate(MEASURE)
     assert measured["statusText"] == "Marked on page 2"  # the answer is about the cited value only
     marks = {mark["id"]: mark for mark in page.evaluate(ALSO_MEASURE)}

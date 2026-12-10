@@ -10,6 +10,7 @@
 
 import { centerInScrollers, highlight, sourceKind } from "./source-highlighter.js";
 import { asLocation } from "./source-msgs.js";
+import { sourceFor } from "./shared.js";
 
 const $ = (selector) => document.querySelector(selector);
 const body = document.body;
@@ -65,7 +66,74 @@ const request = {
   pdfjs: params.get("pdfjs") || document.querySelector('meta[name="source-highlighter:pdfjs"]')?.content || "pdfjs/pdf.min.mjs",
   embed: params.get("embed") === "1",
   also: params.getAll("also").map(parseAlso).filter((also) => also.given),
+  refs: params.get("refs") || "",
+  focus: params.get("focus") || decodeURIComponent((/(?:^|[#&])ref=([^&]+)/.exec(location.hash) || [])[1] || ""),
+  whereValues: null, // refs mode: the focused ref's Locations, [{given: what Details shows, value: the Location}]
 };
+
+// ---- refs=<refs.json>&focus=<id>: the same view from Lens's reference set (CONTRACT §5, §7) ----
+
+const REF_LEVELS = [["html", "html"], ["snapshot", "image"], ["pdf", "pdf"]]; // Lens's shown order; archive can't be drawn
+const refKind = Object.fromEntries(REF_LEVELS);
+
+/** A Location in a few words for Details: "page 2 · box", "page 3 · “Derating Curve”". */
+function describe(location) {
+  const parts = [];
+  if (location.page !== undefined) parts.push(`page ${location.page}`);
+  if (location.box) parts.push(`box ${location.box.map((v) => Number(v).toFixed(3)).join(", ")}`);
+  if (location.quote) parts.push(`“${location.quote}”`);
+  if (location.html) parts.push(`“${location.html.text_quote?.exact || "html range"}”`);
+  if (location.text) parts.push(`chars ${location.text.start}–${location.text.end}`);
+  if (location.note) parts.push(`note ${location.note.heading || ""}${location.note.block ? `^${location.note.block}` : ""}`);
+  return parts.join(" · ") || JSON.stringify(location);
+}
+
+/** The Locations a ref has for one stored level (Lens's rule, shared.js sourceFor), its quote when it has none. */
+function refLocations(ref, level) {
+  const { locations } = sourceFor(ref, level, location.href);
+  return locations.map(({ id, label, ...rest }) => rest);
+}
+
+/**
+ * Fill the request from a reference set: the focused ref gives src, kind, where, quote, label, url, retrieved and
+ * sha256 (each only where the URL did not give it), and every OTHER ref stored as the same file (the same resolved
+ * path, or the same sha256) becomes an `also` place per Location. Stored paths count from refs.json, as in Lens.
+ */
+async function fromRefs() {
+  const refsUrl = new URL(request.refs, location.href).href;
+  const response = await fetch(refsUrl);
+  if (!response.ok) throw new Error(`could not fetch ${refsUrl}: HTTP ${response.status}`);
+  const refs = await response.json();
+  const ref = request.focus ? refs.find((candidate) => candidate.id === request.focus) : refs[0];
+  if (!ref) throw new Error(`refs.json has no ref "${request.focus}"`);
+  const storedOf = (candidate) => candidate.source?.stored || {};
+  const level = REF_LEVELS.map(([name]) => name).find((name) => storedOf(ref)[name]);
+  if (!level && !request.src) throw new Error(`ref "${ref.id}" has no stored copy that can be drawn (html, snapshot or pdf)`);
+  const src = request.src ? new URL(request.src, location.href).href : new URL(storedOf(ref)[level], refsUrl).href;
+  if (!request.src) request.src = src;
+  if (!request.kind && level) request.kind = refKind[level];
+  const levelOf = level || REF_LEVELS.find(([, kind]) => kind === (request.kind || sourceKind(src)))?.[0] || "pdf";
+  if (!request.where.length) {
+    request.whereValues = refLocations(ref, levelOf).filter((value) => !(value.quote && value.quote === ref.quote && Object.keys(value).length === 1))
+      .map((value) => ({ given: describe(value), value }));
+  }
+  if (!request.quote && ref.quote) request.quote = ref.quote;
+  if (!request.label) request.label = ref.label || ref.id;
+  if (!request.url && /^https?:/.test(ref.source?.url || "")) request.url = ref.source.url;
+  if (!request.retrieved && ref.source?.retrieved_at) request.retrieved = ref.source.retrieved_at;
+  if (!request.sha256 && ref.source?.sha256) request.sha256 = ref.source.sha256.toLowerCase();
+  const sha = (ref.source?.sha256 || request.sha256 || "").toLowerCase();
+  const sameFile = (other) => {
+    const path = storedOf(other)[levelOf];
+    if (path && new URL(path, refsUrl).href === src) return true;
+    return Boolean(sha) && (other.source?.sha256 || "").toLowerCase() === sha;
+  };
+  for (const other of refs) {
+    if (other === ref || !sameFile(other)) continue;
+    for (const value of refLocations(other, levelOf)) request.also.push({ label: other.label || other.id, given: describe(value), value });
+  }
+}
+
 
 // WHY faint and neutral (Zach, 2026-12-10): the cited value is the one answer, so it stays the bold red mark in focus;
 // the other values read from the same file are context — a thin grey outline, a pale grey wash for words — that a
@@ -178,10 +246,11 @@ function draggable(handle, { onMove, onDone }) {
  */
 function plan(kind, text) {
   const entries = []; // {id, given, location?, problem?}
-  request.where.forEach((given, index) => {
+  const wheres = request.whereValues || request.where.map((given) => ({ given }));
+  wheres.forEach(({ given, value: known }, index) => {
     const id = `where-${index + 1}`;
     try {
-      const value = given.trim().startsWith("{") ? JSON.parse(given) : given;
+      const value = known ?? (given.trim().startsWith("{") ? JSON.parse(given) : given);
       entries.push({ id, given, location: { ...asLocation(value, kind, text), id, label: request.label || undefined } });
     } catch (error) {
       entries.push({ id, given, problem: error.name === "Unconvertible" ? error.message : `cannot read it: ${error.message}` });
@@ -208,10 +277,10 @@ function plan(kind, text) {
   const layers = [];
   // The other values go first, so the cited mark is painted over them. Hidden, they are still drawn (at no opacity) so
   // the count of where they are stays measured, not guessed.
-  const also = request.also.map(({ label, given }, index) => {
+  const also = request.also.map(({ label, given, value: known }, index) => {
     const id = `also-${index + 1}`;
     try {
-      const value = given.startsWith("{") ? JSON.parse(given) : given;
+      const value = known ?? (given.startsWith("{") ? JSON.parse(given) : given);
       return { id, label, given, location: { ...asLocation(value, kind, text), id, label: label || undefined } };
     } catch (error) {
       return { id, label, given, problem: error.name === "Unconvertible" ? error.message : `cannot read it: ${error.message}` };
@@ -563,6 +632,14 @@ function emptyState(title, lines) {
 }
 
 async function main() {
+  let refsProblem = null;
+  if (request.refs) {
+    try {
+      await fromRefs();
+    } catch (error) {
+      refsProblem = error;
+    }
+  }
   body.classList.toggle("o-embed", request.embed);
   $(".o-head").hidden = request.embed;
   if (!request.embed) {
@@ -588,6 +665,12 @@ async function main() {
   $(".o-quote").hidden = !request.quote;
   document.title = `${request.label || (request.src ? fileName(request.src) : "Source")} · source`;
 
+  if (refsProblem) {
+    showStatus({ tone: "bad", word: "error", text: `Can't read the reference set: ${refsProblem.message}` });
+    emptyState("Can't read the reference set.", [refsProblem.message]);
+    body.dataset.ready = "error";
+    return;
+  }
   if (!request.src) {
     showStatus({ tone: "quiet", word: "no-source", text: "Nothing to open" });
     emptyState("Nothing to open yet.", [

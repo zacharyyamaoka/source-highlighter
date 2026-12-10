@@ -150,6 +150,7 @@ open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source'
          [&url=<the original>][&retrieved=<access date>][&sha256=<of the stored copy>]
          [&kind=pdf|image|html|text|markdown][&page=N][&style=<§3 style>][&zoom=fit|N][&pdfjs=<pdf.min.mjs URL>][&embed=1]
          [&also=<label>|<place>][&also=…]
+open.html?refs=<refs.json>&focus=<ref id>[&…any parameter above, which wins over the ref's]
 ```
 
 | Parameter | Meaning |
@@ -159,6 +160,7 @@ open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source'
 | `quote` | the source's own words for the value, shown in the header verbatim; on a PDF, HTML or text source also found and highlighted (on the page of the first `where` that names one); on an image shown only — an image has no text |
 | `label`, `url`, `retrieved`, `sha256` | what the value is; the original URL (the live link, highlighted by the browser as in §6); the access date (the stored link's date); the stored copy's sha256, checked in the browser — other bytes are said, amber |
 | `also` (repeatable, added 2026-12-10) | another value cited on the same stored copy, as `<label>\|<place>`: everything before the first `\|` is its label, the rest a place in `where`'s encoding (compact selector or JSON; a place holding a `\|` with no label is written `\|<place>`). Drawn faint beside the cited mark, never counted in the status |
+| `refs`, `focus` (added 2026-12-10) | the same view from a reference set (§5, the `refs.json` Lens and Peek read; stored paths count from refs.json): the ref `focus` names (default the first) is the cited value — `src`, `kind`, `where` (its Locations for the stored level Lens shows: html → snapshot → pdf), `quote`, `label`, `url`, `retrieved`, `sha256` come from it unless the URL gives them — and every OTHER ref stored as the same file (the same resolved path, or the same `sha256`) is an `also` place, one per Location, labelled with its `label`. A ref that is missing, or has nothing drawable stored, is said (red), never guessed |
 | `kind`, `page`, `style`, `zoom`, `pdfjs`, `embed` | the source kind when `src` has no telling extension; the PDF page to show; one §3 style for every mark; `fit` or a number; another pdf.js (default `pdfjs/pdf.min.mjs` beside the page); `embed=1`: only the source with the mark in the middle and an "Open ↗" link, for a preview inside another page |
 
 - **What is drawn:** a page box or a whole page as `box`, anything text-anchored (a quote, an html range, a markdown span)
@@ -171,7 +173,7 @@ open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source'
   layer, or one shorter than the quote (a drawing exported as vector art, a scan), says so — only a page box can mark
   it; beside a box that marked the place, its quote is shown, not searched, like a quote on an image. A caller holding
   a box because the words cannot be found (robot_models writes `where` only then) passes them as `label`, not `quote`.
-- **The other values (`also`):** drawn under the cited mark in a thin grey outline (a box) or a pale grey wash (words),
+- **The other values (`also`, or the other refs of `refs`):** drawn under the cited mark in a thin grey outline (a box) or a pale grey wash (words),
   at half opacity or less; the cited mark stays the bold, focused one the page lands on. A header checkbox — *N other
   marks · X on this page · Y on other pages · Z not located* — shows or hides them (remembered as `sh-open:also`;
   shown by default); hidden they are still resolved, so the counts stay measured. On a PDF only the page shown is
