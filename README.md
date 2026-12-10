@@ -56,6 +56,67 @@ print(result.outputs, len(result.marks), "marks")
 ```
 <!-- --8<-- [end:quickstart] -->
 
+## API
+
+One line per promise; the full reference, generated from the code, is [Reference](https://zacharyyamaoka.github.io/source-highlighter/reference/).
+
+**Python** — `from source_highlighter import …`
+- `highlight(source, locations) → Highlighted` — source: a `Source`, a file path, or an http(s) URL (a link; fetched only when drawn)
+- `highlight(highlighted, more) → Highlighted` — a new value with the locations added (exact duplicates dropped); the old one unchanged
+- `Source.highlight(locs)` / `Highlighted.highlight(more)` — the same, chained
+- locations: a selector (`PageBox`, `Page`, `TextQuote`, `TextPosition`, `XPath`, `Css`, `TableCell`, `Note`), its compact string (`page=2&xywh=percent:…`) or a contract §2 dict — all draw the same; `Source` and the selectors are source_capture's, re-exported
+- `Highlighted.save(path, style, color=, opacity=, padding=, label=) → RenderResult(outputs, marks, unresolved)` — the style is for this drawing only; `STYLES` = highlight, box, underline, spotlight, blackout
+- what it writes: PDF → a PNG per marked page, or to `.pdf` a vector-marked PDF; image → a same-size image; HTML → a PNG laid out by headless Chromium; text → a self-contained `.html` (or PNG)
+- a location it cannot place → `result.unresolved` with the reason, never guessed
+- `Highlighted.show(style) → Path` — writes an HTML page and opens it (browser, notebook, or nothing when headless / under pytest)
+- `render(path | Source, locations, style, out) → RenderResult` — the same drawing from contract §2 dicts or a JSON file
+
+**CLI**
+- `source-highlighter SOURCE --locations L.json --style S --out OUT` → the file, and `{outputs, marks, unresolved}` as JSON
+- `source-highlighter check refs.json --out statuses.json` → each Reference live / deviated / unreachable → dead / link-only, with why
+- `source-highlighter view refs.json --port 0` → Lens served on 127.0.0.1, URL printed, no browser opened
+- `source-highlighter state refs.json --out state.json` → sizes and statuses for a static folder, no machine paths
+
+**JS / viewers**
+- `highlight(el, {source, locations, style})` (ES module) → a handle; `await handle.ready` → `{marks, unresolved}`
+- `open.html?src=…&where=…` → the stored copy opened at the cited place, marked; no server code
+- `scripts/vendor.py --into DIR` → open.html, Lens, Peek, the module and pdf.js, pinned by sha256 in `VENDOR.json` (`--check DIR`)
+
+## Release gate
+
+Every promise above is one test in [`tests/test_api.py`](tests/test_api.py) (21 tests), on real fixtures, no internet,
+headless only. Full suite: **281 passed** (twice, 2026-12-10, tag `v0.2`).
+
+| Promise | Test (`tests/test_api.py::…`) |
+|---|---|
+| `highlight()` takes a Source, path or URL (link only) | `test_highlight_turns_a_source_a_path_or_a_url_into_a_highlighted` |
+| `highlight(highlighted, more)` accumulates, immutable | `test_highlight_accumulates_onto_a_highlighted_and_leaves_it_unchanged` |
+| chained methods = the function | `test_chained_methods_are_the_function` |
+| selector = compact string = §2 dict | `test_a_selector_its_compact_string_and_its_dict_draw_the_same_marks` |
+| `Source` + selectors re-exported | `test_source_and_the_eight_selectors_are_source_captures` |
+| style chosen at `.save()`, value unchanged | `test_style_is_chosen_at_save_and_the_value_is_unchanged` |
+| the five styles each draw | `test_the_five_styles_each_draw_a_distinct_picture` |
+| PDF → PNG per page / vector PDF | `test_pdf_saves_a_png_per_marked_page_or_a_vector_marked_pdf` |
+| image → same-size image | `test_an_image_saves_as_an_image_of_the_same_size` |
+| HTML → PNG via headless Chromium | `test_an_html_page_saves_as_a_png_laid_out_by_headless_chromium` |
+| text → self-contained `.html` | `test_text_saves_as_a_self_contained_html_page` |
+| unplaceable → `unresolved` with why | `test_what_cannot_be_placed_is_reported_with_why_never_guessed` |
+| `.show()` writes a page, opens nothing headless | `test_show_writes_a_page_and_opens_nothing_when_headless` |
+| `render()` from §2 dicts / JSON / Source | `test_render_draws_a_file_from_contract_locations` |
+| CLI draw | `test_cli_draws_and_prints_outputs_marks_and_unresolved` |
+| CLI `check` | `test_cli_check_writes_a_status_per_reference` |
+| CLI `view` | `test_cli_view_serves_lens_on_localhost_and_opens_no_browser` |
+| CLI `state` | `test_cli_state_writes_sizes_and_statuses_with_no_machine_paths` |
+| ES module `highlight()` | `test_es_module_highlight_draws_marks_and_reports_unresolved` |
+| `scripts/vendor.py` | `test_vendor_copies_the_viewers_pinned_by_sha256` |
+| `open.html?src=&where=` | `test_open_html_marks_the_cited_place_from_a_plain_url` |
+
+Rerun (needs `pnpm --dir js install` and `playwright install chromium` once):
+
+```bash
+uv run --directory /home/bam/source-highlighter pytest -q
+```
+
 ## Scope
 
 <!-- --8<-- [start:scope] -->
