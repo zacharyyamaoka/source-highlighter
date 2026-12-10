@@ -194,4 +194,5 @@ CSS = """
 .shot.tall { max-height:560px; overflow:auto; border-radius:6px; }
 .mockshot { border:1px dashed var(--muted); border-radius:6px; padding:40px 12px; text-align:center; color:var(--muted); }
 h3.set { margin:36px 0 4px; font-size:22px; }
+code, a { overflow-wrap:anywhere; }
 """

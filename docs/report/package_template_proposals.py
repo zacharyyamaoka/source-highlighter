@@ -14,6 +14,7 @@ import html
 from pathlib import Path
 
 import package_standard_round2 as round2
+import package_standard_round3 as round3
 
 CRITERIA = [
     ("glance", "Answers “can it do what I need?” in 10 seconds (hero + gallery)", 5),
@@ -177,7 +178,7 @@ ol {{ margin:0; padding-left:22px; font-size:14px; }} .meta {{ font-size:14px; m
 code {{ font:13px ui-monospace,monospace; background:var(--soft); padding:1px 4px; border-radius:4px; }}
 """ + round2.CSS + f"""</style></head><body><main>
 <h1>One shape for every package: README + landing page</h1>
-<p><b>Round 2 (you picked #2 + #4):</b> <a href="#round2">15 proposals: organization, README and docs site →</a></p>
+<p><b>Round 3 — built:</b> <a href="#round3">package_template, proved on two packages →</a> · <b>Round 2:</b> <a href="#round2">15 proposals →</a></p>
 <p class="muted">2026-12-10 · from <code>PROJECT - Source Highlighter.md</code> · Opus 5.5</p>
 <div class="verdict"><b>Yes, this is a solved problem, and the answers agree.</b> Every exemplar has the same seven pieces:
 a one-line contract, a picture of the real output, a one-line install, a 3–10 line tested example, a gallery of runnable
@@ -243,6 +244,7 @@ keeps every repo the same shape.
 <li><b>Keeping 2 open:</b> because the examples follow the mkdocs-gallery file convention, moving to 2 later costs a config file and nothing else.</li>
 <li><b>Next step if you pick this:</b> pull <code>scripts/build_site.py</code>'s page shell out into a <code>package_template</code> repo and apply it to source-highlighter and one other package (robot_controllers or pidtuna). Then the shape is proven on two packages.</li>
 </ul></div>
+{round3.render(media)}
 {round2.render(media, ROUND2_VERDICT, ROUND2_NOTE)}
 </main></body></html>"""
 
