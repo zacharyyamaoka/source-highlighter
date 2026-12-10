@@ -10,7 +10,8 @@ tags: [decision]
 
 # 0001 · The `Source` type: one thing every source app passes around
 
-- **Date:** 2026-11-16 · **Status:** accepted and built (`packages/source_msgs`, re-exported by `source_highlighter`).
+- **Date:** 2026-11-16 · **Status:** accepted and built (`packages/source_msgs`, re-exported by `source_highlighter`); split into its own
+  public repo [source_msgs](https://github.com/zacharyyamaoka/source_msgs) on 2026-12-10 (§7).
 - **Source:** Zach, 2026-11-16 (vault `PROJECT - Source Highlighter.md`): "I want like a generic "source" type that I
   can easily pass into any of these things … defining a "standard" with set fields so everything can communicate
   together." And: "So how do I make a source right? maybe entry points but all the same output. Whether its URL, or
@@ -153,7 +154,7 @@ address this kind": `save()` lists it as unresolved, with the reason.
 geometry family only: a box is fractions of one rendering of one file; text selectors re-find their text and carry no
 pin. The acceptance test `test_a_box_made_on_different_bytes_is_refused` held this as a strict xfail until now.
 
-## 7. Migration (not done this round)
+## 7. Migration (the repo split is done, 2026-12-10; the rest is not yet)
 
 - **markdownify:** `markdownify.capture()` returns `Captured`; `Source.from_bundle(captured.directory)` already reads its
   folder, so the first step is for markdownify to *also* return `.source`. Its own `converters.Source(path, sha256,
@@ -164,9 +165,17 @@ pin. The acceptance test `test_a_box_made_on_different_bytes_is_refused` held th
   and its Reference are one `Highlighted` away from being shown.
 - **robotparts `Spec` / dataclass-values `Value.source`:** a `Spec(page=, quote=)` is a `TextQuote(quote, page=)`;
   the "Copy as Spec" step can write `source=Source.from_url(...).to_dict()` and the compact selector string.
-- **Splitting the repo:** when Zach makes it public on its own, `git subtree split -P packages/source_msgs`.
+- **Splitting the repo — done 2026-12-10.** `source_msgs` is its own public repo,
+  [github.com/zacharyyamaoka/source_msgs](https://github.com/zacharyyamaoka/source_msgs) (tags v0.1, v0.2), with its
+  tests. `packages/source_msgs` and the uv workspace are gone; source-highlighter depends on
+  `source-msgs @ git+https://github.com/zacharyyamaoka/source_msgs@v0.2`, with no import changes.
+  `js/source-msgs.js` (the selectors in JS) always lived in this repo's `js/` and stays here. The polite fetcher and the
+  source-level status check were also extracted into [source_capture](https://github.com/zacharyyamaoka/source_capture);
+  this repo keeps its own `fetch.py` and `check.py` for now (not a clean swap: source_capture's `Fetcher` stores every
+  response in a cache and returns no body, and its `check()` takes a `Source`, not a CONTRACT §2 refs dict).
 
 ## 8. Undo
 
 Everything here is additive: `git revert` of the commit that added `packages/source_msgs` and the new modules.
+The 2026-12-10 split is undone by `git revert` of the commit that deleted `packages/source_msgs`.
 The CONTRACT §2 addition (`html.css`) is one more optional key; old Locations never carry it.

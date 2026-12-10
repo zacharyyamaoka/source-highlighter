@@ -7,8 +7,9 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    # WHY a git direct reference: source-msgs (PEP 0001) is not on PyPI; uv uses the workspace copy below instead.
-    "source-msgs @ git+https://github.com/zacharyyamaoka/source-highlighter#subdirectory=packages/source_msgs",
+    # WHY a git tag reference: source-msgs (PEP 0001) is not on PyPI. It was split out of packages/source_msgs into its
+    # own public repo on 2026-12-10 (PEP 0001 §7); a tag pin means a source_msgs change never lands here unasked.
+    "source-msgs @ git+https://github.com/zacharyyamaoka/source_msgs@v0.2",
     "pillow>=13.0.0",
     "playwright>=1.64.1",
     "pypdfium2>=5.14.0",
@@ -23,12 +24,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.metadata]
 allow-direct-references = true
-
-[tool.uv.workspace]
-members = ["packages/source_msgs"]
-
-[tool.uv.sources]
-source-msgs = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/source_highlighter"]

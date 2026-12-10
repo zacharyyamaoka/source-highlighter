@@ -1,4 +1,4 @@
-// source-msgs in the browser: the compact selector strings of PEP 0001 §6 (packages/source_msgs/selectors.py), read
+// source-msgs in the browser: the compact selector strings of PEP 0001 §6 (source_msgs/selectors.py in github.com/zacharyyamaoka/source_msgs), read
 // and turned into the CONTRACT §2 Locations source-highlighter.js draws.
 //
 //   import { parse, toLocation, asLocation } from "./source-msgs.js";
