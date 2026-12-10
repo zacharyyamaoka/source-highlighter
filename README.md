@@ -19,7 +19,7 @@ One job: **source + locations + style in → the source, highlighted, out.** The
 - Anchoring a Location on a source: exactly those characters or that box, or a refusal that says why.
 - Painting it in one of the five styles.
 - Two output forms: static (PNG / marked PDF / HTML page) and live (the ES module).
-- `open.html`: a bare static page that opens one source at one cited spot from a URL (§7).
+- Three bare standalone viewers, for looking without building anything (see [Standalone viewers](#standalone-viewers)).
 
 **Out of scope, and where to look instead:**
 - **Deciding *what* to mark.** The caller does that: [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) or [markdownify](https://github.com/zacharyyamaoka/markdownify).
@@ -29,19 +29,40 @@ One job: **source + locations + style in → the source, highlighted, out.** The
 
 Built on ↓ · Used by ↓: together they place this package in the dependency graph.
 
+## Standalone viewers
+
+Yes, you can just look at a highlighted source, no app needed. Three bare pages ship in `viewer/`:
+
+| Page | What it does | Open it |
+|---|---|---|
+| `open.html` | one source at one cited spot, from a plain URL (§7) | `viewer/open.html?src=…&where=…` |
+| **Lens** | a whole reference set, one per page, with statuses and details | `uv run source-highlighter view refs.json` |
+| **Peek** | hover a value in any page to see a crop of the source at its mark | one `<script src=".../peek.js">` tag |
+
+And from Python, `.show()` writes a page with the drawing and opens it. They are deliberately minimal: a full viewer
+app (library, search, editing) is out of [scope](#scope); build it around the ES module or vendor these pages.
+
 ## The `Source` API (PEP 0001)
 
 ```python
-from source_highlighter import Source, PageBox, TableCell
+from source_highlighter import Source, PageBox, TextQuote
 
 src = Source.from_file("tests/fixtures/j60-joint.pdf")            # or Source.from_url(url).capture(), from_text(...)
-src.highlight("page=2&xywh=percent:19.2,30.9,6.4,0.8", "box").show()  # opens it; headless under pytest / no display
-src.highlight(PageBox(2, 0.19, 0.31, 0.07, 0.01), "spotlight").save("marked.png")
+marked = src.highlight("page=2&xywh=percent:19.2,30.9,6.4,0.8").highlight(PageBox(2, 0.19, 0.31, 0.07, 0.01))
+marked.show("spotlight")                                           # style at show time; headless under pytest / no display
+marked.save("marked.png", "box", color="#d33")                     # same highlights, another style
 ```
+
+<!-- WHY (Zach, 2026-12-10): "you set the style when you show it, the highlights remain the same", and highlights
+added in a batch or again later just accumulate. -->
+**Highlights accumulate; the style is picked when you draw.** `.highlight()` on a `Highlighted` returns a new value
+with the locations added (an exact duplicate is dropped). `.show(style)` / `.save(path, style)` draw every layer in
+that style, plus `color=`, `opacity=`, `padding=`, `label=`; the value itself does not change. Layers in their own
+styles still work: `src.highlight(a, "box").highlight(b, "underline").show()` draws two layers.
 
 `Source` is one frozen type however it is made (`from_url`, `from_file`, `from_text`, `from_bundle` for an
 `markdownify capture` folder, `from_dict`); its verbs are `.capture()`, `.to_markdown()` and `.highlight(locations, style)`
-→ `Highlighted`, which `.show()`s (browser, notebook, or nothing: `SOURCE_HIGHLIGHTER_BACKEND=none`) or `.save()`s.
+→ `Highlighted`, which `.highlight()`s more, `.restyled()`, `.show()`s (browser, notebook, or nothing: `SOURCE_HIGHLIGHTER_BACKEND=none`) or `.save()`s.
 Locations are eight selectors in two families — text-anchored `TextQuote`, `TextPosition`, `XPath`, `Css`,
 `TableCell`, `Note`; geometry-anchored `PageBox`, `Page` — each with a compact string (`text=…`, `char=…`,
 `page=…&xywh=percent:…`) and a CONTRACT §2 dict. The types live in `packages/source_msgs`, a stdlib-only package the

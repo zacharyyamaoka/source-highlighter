@@ -6,6 +6,7 @@ it is the highlighter's job, imported only when `.save()` / `.show()` is called,
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,14 @@ if TYPE_CHECKING:
     from ._source import Source
 
 _STYLE_KEYS = ("color", "opacity", "padding", "width", "label")
+# WHY not "width": at .save()/.show() time `width=` already means the page width an HTML/text source is laid out at
+# (render()'s option); a stroke width there goes in the style dict: .show({"name": "box", "width": 3}).
+_RENDER_TIME_STYLE_KEYS = ("color", "opacity", "padding", "label")
+
+
+def _split_style_options(options: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    style = {key: value for key, value in options.items() if key in _RENDER_TIME_STYLE_KEYS}
+    return style, {key: value for key, value in options.items() if key not in _RENDER_TIME_STYLE_KEYS}
 
 
 def _freeze_style(style: Any, options: Mapping[str, Any]) -> tuple[tuple[str, Any], ...]:
@@ -36,6 +45,12 @@ def _freeze_locations(locations: Any) -> tuple[Any, ...]:
     if isinstance(locations, (str, dict, *SELECTORS)):
         locations = [locations]
     return tuple(as_selector(location) for location in locations)
+
+
+def _location_key(location: Any) -> Any:
+    if isinstance(location, dict):
+        return json.dumps(location, sort_keys=True, default=str)
+    return location.compact()
 
 
 @dataclass(frozen=True, eq=False)
@@ -99,20 +114,67 @@ class Highlighted:
             for location in locations
         )
 
-    def save(self, path: str | Path, **render_options: Any):
-        """Draw it into `path` (.png/.jpg/.webp; .pdf for a PDF; .html for text) — always headless. Returns the
-        highlighter's RenderResult (outputs, marks, unresolved)."""
+    def highlight(self, locations: Any, style: str | Mapping[str, Any] | None = "highlight", **style_options: Any) -> Highlighted:
+        """These highlights plus more — a new value; this one is unchanged.
+
+        WHY (Zach, 2026-12-10): highlights are batched or added again later and "it just accumulates them properly".
+        Locations in a style already present join that layer (an exact duplicate, by its compact form, is dropped);
+        a new style becomes a new layer, drawn on top.
+        """
+        added = Highlighted.of(self.source, locations, style, **style_options)
+        layers = list(self.layers)
+        for new_layer in added.layers:
+            match = next((index for index, layer in enumerate(layers) if layer.style == new_layer.style), None)
+            if match is None:
+                layers.append(new_layer)
+                continue
+            seen = {_location_key(location) for location in layers[match].locations}
+            fresh = []
+            for location in new_layer.locations:
+                key = _location_key(location)
+                if key not in seen:
+                    seen.add(key)
+                    fresh.append(location)
+            layers[match] = Layer(layers[match].locations + tuple(fresh), layers[match].style)
+        return Highlighted(self.source, tuple(layers))
+
+    def restyled(self, style: str | Mapping[str, Any] | None = None, **style_options: Any) -> Highlighted:
+        """The same highlights in another style — a new value. A style replaces each layer's (its label is kept);
+        options (color=, opacity=, …) are merged over each layer's style."""
+        if style is None and not style_options:
+            return self
+        layers = []
+        for layer in self.layers:
+            if style is None:
+                spec = {**layer.style_dict, **style_options}
+            else:
+                spec = {name: value for name, value in layer.style if name == "label"}
+                spec.update({"name": style} if isinstance(style, str) else dict(style))
+                spec.update(style_options)
+            layers.append(Layer(layer.locations, _freeze_style(spec, {})))
+        return Highlighted(self.source, tuple(layers))
+
+    def save(self, path: str | Path, style: str | Mapping[str, Any] | None = None, **options: Any):
+        """Draw it into `path` (.png/.jpg/.webp; .pdf for a PDF; .html for text) — always headless. A style given
+        here (and color=, opacity=, padding=, label=) is used for this drawing only. Returns the highlighter's
+        RenderResult (outputs, marks, unresolved)."""
         from source_highlighter.api import save
 
-        return save(self, path, **render_options)
+        style_options, render_options = _split_style_options(options)
+        return save(self.restyled(style, **style_options), path, **render_options)
 
-    def show(self, *, backend: str | None = None, **render_options: Any) -> Path:
+    def show(self, style: str | Mapping[str, Any] | None = None, *, backend: str | None = None, **options: Any) -> Path:
         """Draw it and open it, matplotlib-style: the browser (never raised over your window), inline in a notebook,
         or nothing at all (backend 'none', $SOURCE_HIGHLIGHTER_BACKEND=none, no display, or under pytest).
-        Returns the page it wrote."""
+        Returns the page it wrote.
+
+        WHY style here (Zach, 2026-12-10): "you set the style when you show it, the highlights remain the same" —
+        `src.highlight(a).highlight(b).show("spotlight")`; the same Highlighted can be shown as a box next.
+        """
         from source_highlighter.api import show
 
-        return show(self, backend=backend, **render_options)
+        style_options, render_options = _split_style_options(options)
+        return show(self.restyled(style, **style_options), backend=backend, **render_options)
 
     def _repr_png_(self) -> bytes:
         from source_highlighter.api import png_bytes

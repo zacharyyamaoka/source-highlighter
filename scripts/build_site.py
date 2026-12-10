@@ -433,11 +433,12 @@ print(sorted(pdf.to_dict()))                                         # a CONTRAC
 from source_highlighter import Source, TableCell, TextQuote
 
 src = Source.from_bundle("steadywin-gim4305")            # = Source.from_url(url).capture(), saved earlier
-hl = src.highlight(TableCell(8, 4, table=33), "spotlight")
+hl = src.highlight(TableCell(8, 4, table=33))            # highlights, no style yet
+hl = hl.highlight([TableCell(7, 4, table=33), TableCell(8, 4, table=33)])   # more later: they accumulate
 print(hl)
-result = hl.save("stall.png")                            # always headless
-print(len(result.marks), "mark,", len(result.unresolved), "unresolved")
-page = hl.show()                                         # browser / notebook; headless here: opens nothing
+result = hl.save("stall.png", "box")                     # the style is picked when you draw; always headless
+print(len(result.marks), "marks,", len(result.unresolved), "unresolved")
+page = hl.show("spotlight")                              # same highlights, another style; headless here: opens nothing
 print(page.name)''',
     "selectors": '''\
 from source_highlighter import *
@@ -622,8 +623,10 @@ picture, a marked PDF, or live in a browser. It never decides <em>what</em> to m
 
 <section id="api"><h2>The API</h2>
 <p class="sub">One type in the middle. Make a <code>Source</code> however you like; every way gives the same thing.
-Then highlight it, and show or save it — like matplotlib's <code>show()</code> and <code>savefig()</code>.</p>
-<div class="big">Source.from_url(url)<b>.capture()</b><b>.highlight(</b>locations, style<b>).show()</b></div>
+Then highlight it — as often as you like, the highlights accumulate — and show or save it in a style, like
+matplotlib's <code>show()</code> and <code>savefig()</code>.</p>
+<div class="big">Source.from_url(url)<b>.capture()</b><b>.highlight(</b>a<b>).highlight(</b>b<b>).show(</b>"spotlight"<b>)</b></div>
+<!-- WHY (Zach, 2026-12-10): "you set the style when you show it, the highlights remain the same". -->
 
 <h3>1 · <code>Source</code> — one frozen type, set fields</h3>
 <p class="sub">A frozen dataclass in <code>source_msgs</code>, a stdlib-only package every source app can import without
@@ -637,9 +640,10 @@ reference already carries.</p>
 <div class="scroll"><table><tr><th>verb</th><th>does</th></tr>
 <tr><td><code>.capture(keep=("html","snapshot"))</code></td><td>saves the bytes: through <code>markdownify capture</code> when it is installed (every capture level, word boxes on the snapshot), else one polite request (robots.txt honoured). A no-op once saved.</td></tr>
 <tr><td><code>.to_markdown()</code></td><td>markdown of it: read as is for markdown, through <code>markdownify</code> for a PDF, page or image.</td></tr>
-<tr><td><code>.highlight(locations, style)</code></td><td>→ <code>Highlighted</code>: the source + locations + style, as data. Nothing drawn yet.</td></tr>
-<tr><td><code>Highlighted.show()</code></td><td>draws it and opens it in your browser (never raised over your window) or inline in a notebook. <code>SOURCE_HIGHLIGHTER_BACKEND=none</code>, no display, or pytest: opens nothing.</td></tr>
-<tr><td><code>Highlighted.save(path)</code></td><td>draws it into a PNG / JPEG / marked PDF / HTML page; returns the marks and anything it could not place, with why.</td></tr>
+<tr><td><code>.highlight(locations[, style])</code></td><td>→ <code>Highlighted</code>: the source + locations, as data. Nothing drawn yet.</td></tr>
+<tr><td><code>Highlighted.highlight(more[, style])</code></td><td>→ a new <code>Highlighted</code> with them added: batch or one at a time, exact duplicates dropped; a different style becomes its own layer.</td></tr>
+<tr><td><code>Highlighted.show(style)</code></td><td>draws it in that style (plus <code>color=</code>, <code>opacity=</code>, …; the value is unchanged) and opens it in your browser (never raised over your window) or inline in a notebook. <code>SOURCE_HIGHLIGHTER_BACKEND=none</code>, no display, or pytest: opens nothing.</td></tr>
+<tr><td><code>Highlighted.save(path, style)</code></td><td>draws it into a PNG / JPEG / marked PDF / HTML page; returns the marks and anything it could not place, with why.</td></tr>
 </table></div>
 <div class="pair" style="margin-top:12px">{code_block(API_SNIPPETS['verbs'])}{output_block(api['verbs'])}</div>
 
@@ -654,6 +658,17 @@ highlighter (the quote find, markdownify's index); the selectors carry its answe
 <h3>Nothing is dropped silently</h3>
 <p class="sub">A selector that can't address this kind of source is reported with the reason, beside the marks that were drawn.</p>
 <div class="pair">{code_block(API_SNIPPETS['unresolved'])}{output_block(api['unresolved'])}</div>
+</section>
+
+<section id="viewers"><h2>Standalone viewers</h2>
+<p class="sub">Yes, you can just look at a highlighted source with nothing built. Three bare pages ship in <code>viewer/</code>,
+and <code>.show()</code> writes one more from Python. They are deliberately minimal: a full viewer app (library, search,
+editing) is <a href="{GITHUB}#scope">out of scope</a>; build one around the ES module below, or vendor these pages.</p>
+<div class="scroll"><table><tr><th>page</th><th>what it does</th><th>open it</th></tr>
+<tr><td><code>open.html</code></td><td>one source at one cited spot, from a plain URL (CONTRACT §7)</td><td><code>viewer/open.html?src=…&amp;where=…</code></td></tr>
+<tr><td>Lens</td><td>a whole reference set, one per page, with statuses and details</td><td><code>uv run source-highlighter view refs.json</code></td></tr>
+<tr><td>Peek</td><td>hover a value in any page for a crop of the source at its mark</td><td>one <code>&lt;script src=".../peek.js"&gt;</code> tag</td></tr>
+</table></div>
 </section>
 
 <section id="gallery"><h2>Gallery</h2>

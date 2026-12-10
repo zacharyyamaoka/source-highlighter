@@ -175,3 +175,56 @@ def test_the_one_liner_takes_a_path(tmp_path):
     result = source_highlighter.highlight(str(J60_PDF), page_box(J60["peak-torque-j60-6"]), "box").save(tmp_path / "o.png")
     assert len(result.marks) == 1
     assert Path(result.outputs[0]).is_file()
+
+
+# WHY (Zach, 2026-12-10): "you set the style when you show it, the highlights kinda like remain the same", and
+# highlights "accumulate" across batch and repeated calls. These pin both, and that the old shape still draws.
+
+def test_style_given_at_save_restyles_the_drawing_not_the_value(tmp_path):
+    highlighted = Source.from_file(J60_PDF).highlight(page_box(J60["peak-torque-j60-6"], id="a"))
+    as_box = highlighted.save(tmp_path / "box.png", "box")
+    as_spotlight = highlighted.save(tmp_path / "spot.png", style="spotlight")
+    oracle = render(J60_PDF, [{**J60["peak-torque-j60-6"], "id": "a"}], "box", tmp_path / "oracle.png")
+    assert (pixels(tmp_path / "box.png") == pixels(tmp_path / "oracle.png")).all()
+    assert (pixels(tmp_path / "box.png") != pixels(tmp_path / "spot.png")).any()
+    assert rects(as_box) == rects(as_spotlight)
+    assert [mark.style for mark in as_spotlight.marks] == ["spotlight"]
+    assert highlighted.layers[0].style_dict == {"name": "highlight"}
+
+
+def test_style_options_at_save_merge_over_each_layer(tmp_path):
+    highlighted = Source.from_file(J60_PDF).highlight(page_box(J60["peak-torque-j60-6"]), "box", label="Peak")
+    red = highlighted.save(tmp_path / "red.png", color="#ff0000")
+    plain = highlighted.save(tmp_path / "plain.png")
+    assert [mark.style for mark in red.marks] == ["box"]
+    assert (pixels(tmp_path / "red.png") != pixels(tmp_path / "plain.png")).any()
+    assert highlighted.restyled(color="#ff0000").layers[0].style_dict == {"name": "box", "label": "Peak", "color": "#ff0000"}
+    assert highlighted.restyled("spotlight").layers[0].style_dict == {"name": "spotlight", "label": "Peak"}
+
+
+def test_style_given_at_show_is_drawn(tmp_path):
+    highlighted = Source.from_file(J60_PDF).highlight(page_box(J60["peak-torque-j60-6"]))
+    shown = highlighted.show("spotlight")
+    assert "spotlight" in shown.read_text(encoding="utf-8")
+    assert highlighted.show("box") != shown
+
+
+def test_highlights_accumulate_and_drop_exact_duplicates():
+    source = Source.from_file(J60_PDF)
+    first, second = page_box(J60["peak-torque-j60-6"]), page_box(J60["weight-j60-6"])
+    once = source.highlight(first)
+    again = once.highlight([first, second]).highlight(second.compact())
+    assert len(once.layers) == 1 and len(once.layers[0].locations) == 1
+    assert len(again.layers) == 1
+    assert [location.compact() for location in again.layers[0].locations] == [first.compact(), second.compact()]
+    boxed = again.highlight(first, "box")
+    assert [layer.style_dict["name"] for layer in boxed.layers] == ["highlight", "box"]
+    assert boxed.highlight(second, "box").layers[1].locations[-1].compact() == second.compact()
+
+
+def test_accumulated_highlights_draw_every_location(tmp_path):
+    source = Source.from_file(J60_PDF)
+    first, second = page_box(J60["peak-torque-j60-6"]), page_box(J60["weight-j60-6"])
+    together = source.highlight([first, second]).save(tmp_path / "a.png", "box")
+    accumulated = source.highlight(first).highlight(second).save(tmp_path / "b.png", "box")
+    assert rects(together) == rects(accumulated) and len(accumulated.marks) == 2
