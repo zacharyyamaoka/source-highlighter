@@ -1,7 +1,7 @@
 """Build reports/package-template-proposals-2026-12-10.html: prior art for READMEs and landing pages, the
 syntax-highlighting before/after on this repo's site, and 5 proposals for one standard shape for every package.
 
-    uv run python docs/report/package_template_proposals.py --media DIR --out /home/bam/source-highlighter/reports/
+    uv run python docs/report/package_template_proposals.py --media DIR --out /home/bam/source-highlighter/reports/media/  (inline images: gitignored)
 
 DIR holds before-api.png (the live site before 711eca3), after-api.png and after-card.png (the rebuilt site).
 """
@@ -12,6 +12,8 @@ import argparse
 import base64
 import html
 from pathlib import Path
+
+import package_standard_round2 as round2
 
 CRITERIA = [
     ("glance", "Answers “can it do what I need?” in 10 seconds (hero + gallery)", 5),
@@ -76,6 +78,36 @@ PROPOSALS = [
         "good": "Already proven on one package, and you said this one is “quite good”.", "bad": "Hand-built per repo until the builder is shared; no search or reference pages.",
     },
 ]
+
+ROUND2_VERDICT = '''<b>The picks: A2 + B5 + C5, all on Sphinx.</b>
+<ul>
+<li><b>Organization (A2).</b> Diátaxis folders: <code>examples/</code> feeds both the tutorial and the gallery, and reports move out of <code>docs/</code>. The skeleton is scientific-python/cookie's, and <code>copier update</code> pushes template changes to every repo.</li>
+<li><b>README (B5).</b> FastAPI's short README that points to the docs, plus your three sections: Scope, Built on, and a generated Used by.</li>
+<li><b>Docs site (C5).</b> pydata-sphinx-theme with a gallery-led home, scikit-learn's shape.</li>
+<li><b>What makes them all look the same:</b> one shared config package, so each repo's <code>docs/conf.py</code> is about 5 lines that import it. That one package holds the theme, the navbar order, the landing template and the Used-by extension. Change it once and every site restyles.</li>
+<li><b>Why Sphinx and not Zensical</b> (the pick last round): see the generator note below. In short, Zensical can't build a gallery yet.</li>
+<li><b>It still keeps the exits open.</b> Pages are MyST markdown and examples are plain <code>.py</code> files, so moving to Zensical later means a new config, not rewritten content.</li>
+</ul>'''
+ROUND2_NOTE = '''<ul>
+<li><b>Zensical</b> is at 0.1.6 (beta), released Dec 8.
+  <ul><li>It doesn't run MkDocs plugins: it ships its own fixed list and ignores anything else without warning.</li>
+  <li><b>mkdocs-gallery does not work</b> on it.</li>
+  <li>Its mkdocstrings support is still called "preliminary".</li>
+  <li>The plugin API is "up next", with paid-tier members getting it first.</li></ul>
+  <a href="https://zensical.org/compatibility/plugins/">plugins</a> · <a href="https://zensical.org/roadmap/">roadmap</a></li>
+<li><b>MkDocs</b> isn't a safe base either.
+  <ul><li>Material for MkDocs is in maintenance mode, at 9.8.2.</li>
+  <li>MkDocs 2.0 drops plugins and is contested.</li>
+  <li>ProperDocs is the 1.x fork that keeps going.</li></ul></li>
+<li><b>Sphinx</b>: every piece is current.
+  <ul><li>Sphinx 9.2 and pydata-sphinx-theme 0.25 (Dec 8)</li>
+  <li>sphinx-gallery 0.22 and MyST 5.2</li>
+  <li>sphinx-autoapi 3.9</li>
+  <li><b>intersphinx</b>: cross-repo links, which turns Built on / Used by into real wiki-style links between your sites</li></ul>
+  NumPy, pandas, SciPy and scikit-learn use this stack, and it's the scientific-python/cookie default. <a href="https://learn.scientific-python.org/development/guides/docs/">guide</a></li>
+<li><b>Starlight</b> (Astro) makes the best landing page and now has a young Python reference generator (starlight-pydocs 0.5). It has no Python gallery. Worth revisiting only if the JS side comes to dominate.</li>
+<li><b>Used by:</b> no docs plugin builds this. It's a small Sphinx extension in the shared package, reading every repo's <code>package.toml</code> <code>built_on</code> and reversing it.</li>
+</ul>'''
 
 WEIGHTS = {key: weight for key, _, weight in CRITERIA}
 
@@ -143,8 +175,9 @@ th, td {{ border:1px solid var(--line); padding:6px 9px; text-align:left; vertic
 ol {{ margin:0; padding-left:22px; font-size:14px; }} .meta {{ font-size:14px; margin:10px 0 0; }}
 .rec {{ background:color-mix(in srgb, var(--hl) 22%, var(--panel)); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }}
 code {{ font:13px ui-monospace,monospace; background:var(--soft); padding:1px 4px; border-radius:4px; }}
-</style></head><body><main>
+""" + round2.CSS + f"""</style></head><body><main>
 <h1>One shape for every package: README + landing page</h1>
+<p><b>Round 2 (you picked #2 + #4):</b> <a href="#round2">15 proposals: organization, README and docs site →</a></p>
 <p class="muted">2026-12-10 · from <code>PROJECT - Source Highlighter.md</code> · Opus 5.5</p>
 <div class="verdict"><b>Yes, this is a solved problem, and the answers agree.</b> Every exemplar has the same seven pieces:
 a one-line contract, a picture of the real output, a one-line install, a 3–10 line tested example, a gallery of runnable
@@ -210,6 +243,7 @@ keeps every repo the same shape.
 <li><b>Keeping 2 open:</b> because the examples follow the mkdocs-gallery file convention, moving to 2 later costs a config file and nothing else.</li>
 <li><b>Next step if you pick this:</b> pull <code>scripts/build_site.py</code>'s page shell out into a <code>package_template</code> repo and apply it to source-highlighter and one other package (robot_controllers or pidtuna). Then the shape is proven on two packages.</li>
 </ul></div>
+{round2.render(media, ROUND2_VERDICT, ROUND2_NOTE)}
 </main></body></html>"""
 
 
