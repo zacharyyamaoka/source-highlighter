@@ -138,8 +138,10 @@ async function fromRefs() {
 // WHY faint and neutral (Zach, 2026-12-10): the cited value is the one answer, so it stays the bold red mark in focus;
 // the other values read from the same file are context — a thin grey outline, a pale grey wash for words — that a
 // reader can see the rest of the sheet's citations against, or switch off.
-const ALSO_BOX = { name: "box", color: "#57606a", opacity: 0.5, width: 1 };
-const ALSO_WORDS = { name: "highlight", color: "#8c959f", opacity: 0.3 };
+// WHY (Zach, 2026-12-10): the other values must read at a glance even in a small embed; blue keeps them apart from
+// the cited red box without the amber/red "problem" colours, and opacity stays at or under 0.6 (the faint rule).
+const ALSO_BOX = { name: "box", color: "#0969da", opacity: 0.6, width: 1.5 };
+const ALSO_WORDS = { name: "highlight", color: "#54aeff", opacity: 0.35 };
 const isAlso = (id) => String(id).startsWith("also-");
 const alsoShown = () => remember("sh-open:also") !== "hidden";
 
