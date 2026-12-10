@@ -1,3 +1,13 @@
+---
+type: decision
+id: "0001"
+title: "The `Source` type: one thing every source app passes around"
+package: source-highlighter
+status: accepted
+date: 2026-11-16
+tags: [decision]
+---
+
 # 0001 · The `Source` type: one thing every source app passes around
 
 - **Date:** 2026-11-16 · **Status:** accepted and built (`packages/source_msgs`, re-exported by `source_highlighter`).
