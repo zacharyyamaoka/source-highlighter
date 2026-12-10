@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Source Highlighter</title>
 <meta name="description" content="Source + locations + style in → the source, highlighted, out. PDF, HTML, markdown and images.">
+<link rel="stylesheet" href="lib/hljs/github-dark.min.css">
 <style>
 :root { --bg:#f6f5f1; --panel:#ffffff; --ink:#1c1d21; --muted:#5d616b; --line:#dedbd2; --accent:#e5322d; --hl:#ffe600;
   --code-bg:#16181d; --code-ink:#e8e6df; --out-bg:#eeece6; }
@@ -24,6 +25,7 @@ h3 { margin:28px 0 6px; font-size:19px; }
 .sub { color:var(--muted); margin:0 0 18px; }
 pre { margin:0; overflow-x:auto; border-radius:8px; padding:14px 16px; font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 pre.code { background:var(--code-bg); color:var(--code-ink); }
+pre.code code.hljs { background:transparent; color:inherit; padding:0; overflow:visible; }
 pre.out { background:var(--out-bg); color:var(--ink); border:1px solid var(--line); margin-top:6px; }
 pre.out::before { content:"output"; display:block; font:600 11px system-ui; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
 .pair { display:grid; gap:6px; }
@@ -106,7 +108,7 @@ importing the others (re-exported by <code>source_highlighter</code>). Its JSON 
 reference already carries.</p>
 <div class="scroll"><table><tr><th>field</th><th>type</th><th>holds</th></tr><tr><td><code>origin</code></td><td><code>str</code></td><td>where it came from: a URL, or a file's absolute path</td></tr><tr><td><code>kind</code></td><td><code>str</code></td><td><code>pdf</code> · <code>html</code> · <code>image</code> · <code>text</code> — what gets drawn on</td></tr><tr><td><code>media_type</code></td><td><code>str</code></td><td><code>application/pdf</code>, <code>text/html</code>, <code>text/markdown</code>, …</td></tr><tr><td><code>sha256</code></td><td><code>str | None</code></td><td>of the saved bytes; <code>None</code> while it is only a link</td></tr><tr><td><code>path</code></td><td><code>str | None</code></td><td>the saved bytes (a file is saved as itself)</td></tr><tr><td><code>retrieved_at</code></td><td><code>str | None</code></td><td>when, ISO 8601 UTC</td></tr><tr><td><code>stored</code></td><td><code>FrozenDict</code></td><td>other capture levels kept: snapshot, pdf, single, archive</td></tr><tr><td><code>title</code></td><td><code>str | None</code></td><td>a human name</td></tr></table></div>
 <h3>Constructors: many ways in, one type out</h3>
-<div class="pair"><pre class="code"><code>from source_highlighter import Source
+<div class="pair"><pre class="code"><code class="language-python">from source_highlighter import Source
 
 link = Source.from_url(&quot;https://www.steadywin.cn/en/h-pd-9.html&quot;)   # a link: no network yet
 print(link.kind, link.media_type, link.is_saved)
@@ -127,7 +129,7 @@ text text/markdown | GIM4305-10 | 1 N·m |
 <tr><td><code>Highlighted.show()</code></td><td>draws it and opens it in your browser (never raised over your window) or inline in a notebook. <code>SOURCE_HIGHLIGHTER_BACKEND=none</code>, no display, or pytest: opens nothing.</td></tr>
 <tr><td><code>Highlighted.save(path)</code></td><td>draws it into a PNG / JPEG / marked PDF / HTML page; returns the marks and anything it could not place, with why.</td></tr>
 </table></div>
-<div class="pair" style="margin-top:12px"><pre class="code"><code>from source_highlighter import Source, TableCell, TextQuote
+<div class="pair" style="margin-top:12px"><pre class="code"><code class="language-python">from source_highlighter import Source, TableCell, TextQuote
 
 src = Source.from_bundle(&quot;steadywin-gim4305&quot;)            # = Source.from_url(url).capture(), saved earlier
 hl = src.highlight(TableCell(8, 4, table=33), &quot;spotlight&quot;)
@@ -146,7 +148,7 @@ screenshot. Each has a one-line compact form borrowed from a web standard, and t
 draws for whichever kind of source it meets. Finding "this text" in a source is a resolver step below the
 highlighter (the quote find, markdownify's index); the selectors carry its answer.</p>
 <div class="scroll"><table><tr><th>selector</th><th>anchor</th><th>fields</th><th>compact</th><th>borrowed from</th></tr><tr><td><code>TextQuote</code></td><td><span class='tag text'>text</span></td><td>exact, prefix, suffix, page</td><td><code>text=prefix-,exact,-suffix</code></td><td>Text Fragments</td></tr><tr><td><code>TextPosition</code></td><td><span class='tag text'>text</span></td><td>start, end</td><td><code>char=840,846</code></td><td>RFC 5147</td></tr><tr><td><code>XPath</code></td><td><span class='tag text'>text</span></td><td>path</td><td><code>xpath=/html/body/…</code></td><td>W3C XPathSelector</td></tr><tr><td><code>Css</code></td><td><span class='tag text'>text</span></td><td>selector</td><td><code>css=table.spec td</code></td><td>W3C CssSelector</td></tr><tr><td><code>TableCell</code></td><td><span class='tag text'>text</span></td><td>row, col, table</td><td><code>table=1&amp;row=3&amp;col=2</code></td><td>—</td></tr><tr><td><code>Note</code></td><td><span class='tag text'>text</span></td><td>heading, block</td><td><code>heading=Pricing</code></td><td>Obsidian links</td></tr><tr><td><code>PageBox</code></td><td><span class='tag geometry'>geometry</span></td><td>page, x, y, w, h (0–1)</td><td><code>page=2&amp;xywh=percent:61,40,7,2</code></td><td>Media Fragments + PDF open params</td></tr><tr><td><code>Page</code></td><td><span class='tag geometry'>geometry</span></td><td>page</td><td><code>page=33</code></td><td>PDF open parameters</td></tr></table></div>
-<div class="pair" style="margin-top:12px"><pre class="code"><code>from source_highlighter import *
+<div class="pair" style="margin-top:12px"><pre class="code"><code class="language-python">from source_highlighter import *
 
 for selector, kind in [
     (TextQuote(&quot;20 Nm&quot;, prefix=&quot;Rated torque &quot;, suffix=&quot; Peak&quot;), &quot;html&quot;),
@@ -177,7 +179,7 @@ Note         text     heading=Pricing
                       → {&#x27;note&#x27;: {&#x27;heading&#x27;: &#x27;Pricing&#x27;}}</code></pre></div>
 <h3>Nothing is dropped silently</h3>
 <p class="sub">A selector that can't address this kind of source is reported with the reason, beside the marks that were drawn.</p>
-<div class="pair"><pre class="code"><code>from source_highlighter import Source, TableCell, PageBox
+<div class="pair"><pre class="code"><code class="language-python">from source_highlighter import Source, TableCell, PageBox
 
 src = Source.from_file(&quot;j60-joint.pdf&quot;)
 result = src.highlight([TableCell(3, 2), &quot;page=2&amp;xywh=percent:19,30.9,6.4,0.8&quot;], &quot;box&quot;).save(&quot;mixed.png&quot;)
@@ -194,19 +196,19 @@ Under the JavaScript is the same call in Python, which burns the marks into a PN
 <div class="grid"><figure class="card" data-card="pdf"><div class="view" aria-label="PDF, highlighted"></div>
 <figcaption><div class="cardhead"><h3>PDF</h3><div class="styles" role="group" aria-label="style"><button type="button" data-style="highlight">highlight</button><button type="button" data-style="box">box</button><button type="button" data-style="underline">underline</button><button type="button" data-style="spotlight">spotlight</button><button type="button" data-style="blackout">blackout</button></div></div>
 <p>A datasheet scan (no text layer), page 2: the peak-torque row. Geometry-anchored boxes, drawn over PDF.js.</p><p class="log">Click a highlight.</p>
-<pre class="code js-code"><code></code></pre><pre class="code py-code"><code></code></pre></figcaption></figure><figure class="card" data-card="html"><div class="view" aria-label="HTML page, highlighted"></div>
+<pre class="code js-code"><code class="language-javascript"></code></pre><pre class="code py-code"><code class="language-python"></code></pre></figcaption></figure><figure class="card" data-card="html"><div class="view" aria-label="HTML page, highlighted"></div>
 <figcaption><div class="cardhead"><h3>HTML page</h3><div class="styles" role="group" aria-label="style"><button type="button" data-style="highlight">highlight</button><button type="button" data-style="box">box</button><button type="button" data-style="underline">underline</button><button type="button" data-style="spotlight">spotlight</button><button type="button" data-style="blackout">blackout</button></div></div>
 <p>CubeMars&#x27; AK80-9 product page, archived: scripts off, no network. A quote pinned by its prefix — found exactly once, else reported.</p><p class="log">Click a highlight.</p>
-<pre class="code js-code"><code></code></pre><pre class="code py-code"><code></code></pre></figcaption></figure><figure class="card" data-card="markdown-raw"><div class="view" aria-label="Markdown, raw, highlighted"></div>
+<pre class="code js-code"><code class="language-javascript"></code></pre><pre class="code py-code"><code class="language-python"></code></pre></figcaption></figure><figure class="card" data-card="markdown-raw"><div class="view" aria-label="Markdown, raw, highlighted"></div>
 <figcaption><div class="cardhead"><h3>Markdown, raw</h3><div class="styles" role="group" aria-label="style"><button type="button" data-style="highlight">highlight</button><button type="button" data-style="box">box</button><button type="button" data-style="underline">underline</button><button type="button" data-style="spotlight">spotlight</button><button type="button" data-style="blackout">blackout</button></div></div>
 <p>The same spec as a markdown table, as written. TableCell counts rows from the header row and becomes the cell&#x27;s exact character span.</p><p class="log">Click a highlight.</p>
-<pre class="code js-code"><code></code></pre><pre class="code py-code"><code></code></pre></figcaption></figure><figure class="card" data-card="markdown-rendered"><div class="view" aria-label="Markdown, rendered, highlighted"></div>
+<pre class="code js-code"><code class="language-javascript"></code></pre><pre class="code py-code"><code class="language-python"></code></pre></figcaption></figure><figure class="card" data-card="markdown-rendered"><div class="view" aria-label="Markdown, rendered, highlighted"></div>
 <figcaption><div class="cardhead"><h3>Markdown, rendered</h3><div class="styles" role="group" aria-label="style"><button type="button" data-style="highlight">highlight</button><button type="button" data-style="box">box</button><button type="button" data-style="underline">underline</button><button type="button" data-style="spotlight">spotlight</button><button type="button" data-style="blackout">blackout</button></div></div>
 <p>The same note and the same two spans, drawn as Obsidian draws it (Zach&#x27;s like-obsidian viewer, vendored). The spans still count into the markdown; they anchor on the rendered text.</p><p class="log">Click a highlight.</p>
-<pre class="code js-code"><code></code></pre><pre class="code py-code"><code></code></pre></figcaption></figure><figure class="card" data-card="image"><div class="view" aria-label="Image / screenshot, highlighted"></div>
+<pre class="code js-code"><code class="language-javascript"></code></pre><pre class="code py-code"><code class="language-python"></code></pre></figcaption></figure><figure class="card" data-card="image"><div class="view" aria-label="Image / screenshot, highlighted"></div>
 <figcaption><div class="cardhead"><h3>Image / screenshot</h3><div class="styles" role="group" aria-label="style"><button type="button" data-style="highlight">highlight</button><button type="button" data-style="box">box</button><button type="button" data-style="underline">underline</button><button type="button" data-style="spotlight">spotlight</button><button type="button" data-style="blackout">blackout</button></div></div>
 <p>A band of eRob80&#x27;s product-page screenshot. No text layer, so the places are boxes: the rated-torque label, the eRob80I-50 column and its value.</p><p class="log">Click a highlight.</p>
-<pre class="code js-code"><code></code></pre><pre class="code py-code"><code></code></pre></figcaption></figure></div>
+<pre class="code js-code"><code class="language-javascript"></code></pre><pre class="code py-code"><code class="language-python"></code></pre></figcaption></figure></div>
 
 <h3 id="click-capture">Click capture: a parameter table that drives the viewer</h3>
 <p class="sub">What a datasheet extractor shows, in miniature. Click a highlighted value and its row is selected; click a row and its
@@ -215,7 +217,7 @@ public API (<code>highlight</code>, <code>update</code>, <code>focus</code>, the
 <div class="demo"><div class="view" id="demo-viewer" aria-label="CubeMars AK80-9 page, highlighted"></div>
 <div class="side"><table id="demo-table"><thead><tr><th>parameter</th><th>value</th><th>location</th></tr></thead>
 <tbody><tr data-id="peak-torque" data-label="Peak torque 22 N·m" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[1]/*[self::td or self::th][4]&quot;}}'><td>Peak torque</td><td>22 N·m</td><td><code>TableCell(1, 4, table=1)</code></td></tr><tr data-id="kv" data-label="KV 100 rpm/V" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[4]/*[self::td or self::th][4]&quot;}}'><td>KV</td><td>100 rpm/V</td><td><code>TableCell(4, 4, table=1)</code></td></tr><tr data-id="ratio" data-label="Reduction ratio 9:1" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[10]/*[self::td or self::th][2]&quot;}}'><td>Reduction ratio</td><td>9:1</td><td><code>TableCell(10, 2, table=1)</code></td></tr><tr data-id="rated-voltage" data-label="Rated voltage 48 V" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[17]/*[self::td or self::th][2]&quot;}}'><td>Rated voltage</td><td>48 V</td><td><code>TableCell(17, 2, table=1)</code></td></tr><tr data-id="rated-torque" data-label="Rated torque 9 N·m" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[18]/*[self::td or self::th][2]&quot;}}'><td>Rated torque</td><td>9 N·m</td><td><code>TableCell(18, 2, table=1)</code></td></tr><tr data-id="rated-speed" data-label="Rated speed 390 rpm" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[19]/*[self::td or self::th][2]&quot;}}'><td>Rated speed</td><td>390 rpm</td><td><code>TableCell(19, 2, table=1)</code></td></tr><tr data-id="rated-current" data-label="Rated current 12 A" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[20]/*[self::td or self::th][2]&quot;}}'><td>Rated current</td><td>12 A</td><td><code>TableCell(20, 2, table=1)</code></td></tr><tr data-id="weight" data-label="Weight 490 g" data-location='{&quot;html&quot;: {&quot;xpath&quot;: &quot;(//table)[1]/descendant::tr[21]/*[self::td or self::th][2]&quot;}}'><td>Weight</td><td>490 g</td><td><code>TableCell(21, 2, table=1)</code></td></tr></tbody></table></div></div>
-<pre class="code"><code>const viewer = document.getElementById(&quot;demo-viewer&quot;);
+<pre class="code"><code class="language-javascript">const viewer = document.getElementById(&quot;demo-viewer&quot;);
 const rows = [...document.querySelectorAll(&quot;#demo-table tbody tr&quot;)];
 const all = rows.map((row) =&gt; ({id: row.dataset.id, label: row.dataset.label, ...JSON.parse(row.dataset.location)}));
 const layers = (id) =&gt; [
@@ -240,7 +242,7 @@ for (const row of rows) row.addEventListener(&quot;click&quot;, () =&gt; select(
 
 <footer>
 <p><b>Install</b> (Python ≥ 3.12; HTML and text also need <code>playwright install chromium</code>):</p>
-<pre class="code"><code>pip install &quot;source-highlighter @ git+https://github.com/zacharyyamaoka/source-highlighter&quot;</code></pre>
+<pre class="code"><code class="language-bash">pip install &quot;source-highlighter @ git+https://github.com/zacharyyamaoka/source-highlighter&quot;</code></pre>
 <p>The interactive form is one framework-free ES module, <code>js/source-highlighter.js</code>. MIT licensed.
 Datasheet pages shown belong to their makers (SteadyWin, CubeMars, and the J60 joint's maker); they appear here as the sources being cited.
 This page is built by <code>scripts/build_site.py</code>; every output above was printed by the code beside it.</p>
@@ -249,6 +251,13 @@ This page is built by <code>scripts/build_site.py</code>; every output above was
 <script type="application/json" id="cards-data">[{"key": "pdf", "title": "PDF", "file": "j60-joint.pdf", "source": {"kind": "pdf"}, "options": {"page": 2}, "locations": [{"id": "peak-torque-label", "label": "Peak Torque", "page": 2, "box": [0.4555, 0.30849, 0.54534, 0.31948]}, {"id": "peak-torque-j60-6", "label": "J60-6 peak torque", "page": 2, "box": [0.19228, 0.30909, 0.25651, 0.3171]}, {"id": "peak-torque-j60-10", "label": "J60-10 peak torque", "page": 2, "box": [0.73552, 0.30879, 0.80017, 0.31651]}, {"id": "weight-j60-6", "label": "J60-6 weight", "page": 2, "box": [0.20781, 0.17518, 0.24097, 0.18527]}], "focus": "weight-j60-6", "python": "Source.from_file(\"j60-joint.pdf\").highlight([\"page=2&xywh=percent:45.55,30.849,8.984,1.099\", \"page=2&xywh=percent:19.228,30.909,6.423,0.801\", \"page=2&xywh=percent:73.552,30.879,6.465,0.772\", \"page=2&xywh=percent:20.781,17.518,3.316,1.009\"], \"{style}\").save(\"pdf.png\")"}, {"key": "html", "title": "HTML page", "file": "cubemars-ak80-9.html", "source": {"kind": "html"}, "options": {}, "locations": [{"id": "peak", "label": "peak torque", "html": {"text_quote": {"exact": "22", "prefix": "Peak torque (Nm)"}}}], "focus": "peak", "python": "Source.from_file(\"cubemars-ak80-9.html\").highlight(TextQuote(\"22\", prefix=\"Peak torque (Nm)\"), \"{style}\").save(\"html.png\")"}, {"key": "markdown-raw", "title": "Markdown, raw", "file": "cubemars-ak80-9-spec.md", "source": {"kind": "text"}, "options": {"width": 760}, "locations": [{"id": "rated-torque-label", "label": "Rated torque (Nm)", "text": {"start": 1312, "end": 1329}}, {"id": "rated-torque-value", "label": "9 N·m", "text": {"start": 1332, "end": 1333}}], "focus": "rated-torque-value", "python": "Source.from_file(\"cubemars-ak80-9-spec.md\").highlight([TableCell(19, 1), TableCell(19, 2)], \"{style}\").save(\"raw.png\")"}, {"key": "markdown-rendered", "title": "Markdown, rendered", "file": "cubemars-ak80-9-spec.md", "source": {"kind": "markdown"}, "options": {"width": 760}, "locations": [{"id": "rated-torque-label", "label": "Rated torque (Nm)", "text": {"start": 1312, "end": 1329}}, {"id": "rated-torque-value", "label": "9 N·m", "text": {"start": 1332, "end": 1333}}], "focus": "rated-torque-value", "python": "Source.from_file(\"cubemars-ak80-9-spec.md\").highlight([TableCell(19, 1), TableCell(19, 2)], \"{style}\").save(\"rendered.png\", markdown=\"rendered\")"}, {"key": "image", "title": "Image / screenshot", "file": "erob80-band.jpg", "source": {"kind": "image"}, "options": {}, "locations": [{"id": "rated-torque-label", "label": "额定扭矩 (rated torque)", "page": 1, "box": [0.05234, 0.545024, 0.09531, 0.562478]}, {"id": "rated-torque-erob80i-50", "label": "eRob80I-50 rated torque", "page": 1, "box": [0.26797, 0.547476, 0.30391, 0.560026]}, {"id": "model-erob80i-50", "label": "eRob80I-50", "page": 1, "box": [0.25703, 0.438711, 0.31484, 0.45256]}], "focus": "rated-torque-label", "python": "Source.from_file(\"erob80-band.jpg\").highlight([\"page=1&xywh=percent:5.234,54.5024,4.297,1.7454\", \"page=1&xywh=percent:26.797,54.7476,3.594,1.255\", \"page=1&xywh=percent:25.703,43.8711,5.781,1.3849\"], \"{style}\").save(\"image.png\")"}]</script>
 <script type="module">
 import { highlight, STYLES } from "./lib/source-highlighter.js";
+import hljs from "./lib/hljs/core.min.js";
+import hljs_python from "./lib/hljs/languages/python.min.js"; hljs.registerLanguage("python", hljs_python);
+import hljs_javascript from "./lib/hljs/languages/javascript.min.js"; hljs.registerLanguage("javascript", hljs_javascript);
+import hljs_bash from "./lib/hljs/languages/bash.min.js"; hljs.registerLanguage("bash", hljs_bash);
+import hljs_json from "./lib/hljs/languages/json.min.js"; hljs.registerLanguage("json", hljs_json);
+const colour = (code) => { delete code.dataset.highlighted; hljs.highlightElement(code); };
+for (const code of document.querySelectorAll("pre.code code[class*='language-']")) if (code.textContent) colour(code);
 const PDFJS = new URL("./lib/pdfjs/pdf.min.mjs", location.href).href;
 const cards = JSON.parse(document.getElementById("cards-data").textContent);
 
@@ -275,6 +284,7 @@ for (const card of cards) {
   const show = () => {
     root.querySelector(".js-code code").textContent = jsCode(card, style);
     root.querySelector(".py-code code").textContent = card.python.replace("{style}", style);
+    for (const code of root.querySelectorAll("pre.code code")) colour(code);
     for (const button of root.querySelectorAll(".styles button")) button.setAttribute("aria-pressed", String(button.dataset.style === style));
   };
   marks.ready.then(({unresolved}) => {

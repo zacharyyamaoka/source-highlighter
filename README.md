@@ -107,7 +107,7 @@ text}`. `focus(id)` scrolls the mark to the middle of its own scroll boxes and w
 
 ## Open a source at a Location, from a plain URL (CONTRACT §7)
 
-```
+```text
 open.html?src=sources/lrs-350.pdf&where=page%3D2%26text%3D349.2W&label=Rated%20power&url=https%3A%2F%2Fwww.meanwell.com%2FLRS-350-SPEC.PDF
 ```
 

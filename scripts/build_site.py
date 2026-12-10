@@ -183,6 +183,7 @@ def record_hero(gim: Source, scratch: Path) -> None:
 # --- the gallery: every card is the live drop-in viewer -------------------------------------------------------------
 
 FIXTURES = REPO / "tests" / "fixtures"
+HLJS_LANGUAGES = ("python", "javascript", "bash", "json")
 LIB = SITE / "lib"  # staged, not committed: the module, its vendored parts, PDF.js and the gallery's sources
 
 
@@ -200,6 +201,15 @@ def stage_live_assets() -> None:
         shutil.copy(pdfjs / name, LIB / "pdfjs" / name)
     for name in ("j60-joint.pdf", "cubemars-ak80-9.html", "cubemars-ak80-9-spec.md", "erob80-band.jpg"):
         shutil.copy(FIXTURES / name, LIB / "fixtures" / name)
+    # WHY highlight.js, at runtime (Zach, 2026-12-10: "syntax highlighting in the code blocks"): the gallery rewrites
+    # its code as the style buttons change it, so one runtime highlighter colours every block the same way.
+    hljs = REPO / "js" / "node_modules" / "@highlightjs" / "cdn-assets"
+    (LIB / "hljs" / "languages").mkdir(parents=True)
+    shutil.copy(hljs / "es" / "core.min.js", LIB / "hljs" / "core.min.js")
+    for language in HLJS_LANGUAGES:
+        shutil.copy(hljs / "es" / "languages" / f"{language}.min.js", LIB / "hljs" / "languages" / f"{language}.min.js")
+    shutil.copy(hljs / "styles" / "github-dark.min.css", LIB / "hljs" / "github-dark.min.css")
+    shutil.copy(hljs / "LICENSE", LIB / "hljs" / "LICENSE")
 
 
 def live_cards() -> list[dict]:
@@ -320,6 +330,10 @@ def demo_rows() -> str:
 
 GALLERY_SCRIPT = """
 import { highlight, STYLES } from "./lib/source-highlighter.js";
+import hljs from "./lib/hljs/core.min.js";
+%HLJS_IMPORTS%
+const colour = (code) => { delete code.dataset.highlighted; hljs.highlightElement(code); };
+for (const code of document.querySelectorAll("pre.code code[class*='language-']")) if (code.textContent) colour(code);
 const PDFJS = new URL("./lib/pdfjs/pdf.min.mjs", location.href).href;
 const cards = JSON.parse(document.getElementById("cards-data").textContent);
 
@@ -346,6 +360,7 @@ for (const card of cards) {
   const show = () => {
     root.querySelector(".js-code code").textContent = jsCode(card, style);
     root.querySelector(".py-code code").textContent = card.python.replace("{style}", style);
+    for (const code of root.querySelectorAll("pre.code code")) colour(code);
     for (const button of root.querySelectorAll(".styles button")) button.setAttribute("aria-pressed", String(button.dataset.style === style));
   };
   marks.ready.then(({unresolved}) => {
@@ -450,8 +465,8 @@ for entry in result.unresolved:
 }
 
 
-def code_block(code: str) -> str:
-    return f'<pre class="code"><code>{html.escape(code)}</code></pre>'
+def code_block(code: str, language: str = "python") -> str:
+    return f'<pre class="code"><code class="language-{language}">{html.escape(code)}</code></pre>'
 
 
 def output_block(output: str) -> str:
@@ -494,11 +509,14 @@ def build_page(api: dict[str, str], cards: list[dict], hero: bool) -> str:
         f"""<figure class="card" data-card="{card['key']}"><div class="view" aria-label="{html.escape(card['title'])}, highlighted"></div>
 <figcaption><div class="cardhead"><h3>{html.escape(card['title'])}</h3><div class="styles" role="group" aria-label="style">{style_buttons}</div></div>
 <p>{html.escape(card['what'])}</p><p class="log">Click a highlight.</p>
-<pre class="code js-code"><code></code></pre><pre class="code py-code"><code></code></pre></figcaption></figure>"""
+<pre class="code js-code"><code class="language-javascript"></code></pre><pre class="code py-code"><code class="language-python"></code></pre></figcaption></figure>"""
         for card in cards
     )
     cards_json = json.dumps([{k: v for k, v in card.items() if k != "what"} for card in cards], ensure_ascii=False).replace("</", "<\\/")
-    page_script = GALLERY_SCRIPT.replace("%DEMO%", textwrap.indent(DEMO_CODE, "  "))
+    hljs_imports = "\n".join(
+        f'import hljs_{name} from "./lib/hljs/languages/{name}.min.js"; hljs.registerLanguage("{name}", hljs_{name});'
+        for name in HLJS_LANGUAGES)
+    page_script = GALLERY_SCRIPT.replace("%DEMO%", textwrap.indent(DEMO_CODE, "  ")).replace("%HLJS_IMPORTS%", hljs_imports)
     hero_media = (
         """<video autoplay muted loop playsinline controls poster="media/hero-poster.jpg" width="1280" height="720">
 <source src="media/hero.webm" type="video/webm"><source src="media/hero.mp4" type="video/mp4">
@@ -509,6 +527,7 @@ def build_page(api: dict[str, str], cards: list[dict], hero: bool) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Source Highlighter</title>
 <meta name="description" content="Source + locations + style in → the source, highlighted, out. PDF, HTML, markdown and images.">
+<link rel="stylesheet" href="lib/hljs/github-dark.min.css">
 <style>
 :root {{ --bg:#f6f5f1; --panel:#ffffff; --ink:#1c1d21; --muted:#5d616b; --line:#dedbd2; --accent:#e5322d; --hl:#ffe600;
   --code-bg:#16181d; --code-ink:#e8e6df; --out-bg:#eeece6; }}
@@ -531,6 +550,7 @@ h3 {{ margin:28px 0 6px; font-size:19px; }}
 .sub {{ color:var(--muted); margin:0 0 18px; }}
 pre {{ margin:0; overflow-x:auto; border-radius:8px; padding:14px 16px; font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }}
 pre.code {{ background:var(--code-bg); color:var(--code-ink); }}
+pre.code code.hljs {{ background:transparent; color:inherit; padding:0; overflow:visible; }}
 pre.out {{ background:var(--out-bg); color:var(--ink); border:1px solid var(--line); margin-top:6px; }}
 pre.out::before {{ content:"output"; display:block; font:600 11px system-ui; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }}
 .pair {{ display:grid; gap:6px; }}
@@ -649,7 +669,7 @@ public API (<code>highlight</code>, <code>update</code>, <code>focus</code>, the
 <div class="demo"><div class="view" id="demo-viewer" aria-label="CubeMars AK80-9 page, highlighted"></div>
 <div class="side"><table id="demo-table"><thead><tr><th>parameter</th><th>value</th><th>location</th></tr></thead>
 <tbody>{demo_rows()}</tbody></table></div></div>
-{code_block(DEMO_CODE)}
+{code_block(DEMO_CODE, "javascript")}
 </section>
 
 <section id="tests"><h2>Tests</h2>
@@ -658,7 +678,7 @@ public API (<code>highlight</code>, <code>update</code>, <code>focus</code>, the
 
 <footer>
 <p><b>Install</b> (Python ≥ 3.12; HTML and text also need <code>playwright install chromium</code>):</p>
-{code_block('pip install "source-highlighter @ git+' + GITHUB + '"')}
+{code_block('pip install "source-highlighter @ git+' + GITHUB + '"', "bash")}
 <p>The interactive form is one framework-free ES module, <code>js/source-highlighter.js</code>. MIT licensed.
 Datasheet pages shown belong to their makers (SteadyWin, CubeMars, and the J60 joint's maker); they appear here as the sources being cited.
 This page is built by <code>scripts/build_site.py</code>; every output above was printed by the code beside it.</p>
