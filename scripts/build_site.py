@@ -546,7 +546,7 @@ print(link.kind, link.media_type, link.is_saved)
 pdf = Source.from_file("j60-joint.pdf")                              # read, hashed, kind sniffed
 print(pdf.kind, pdf.media_type, pdf.id[:12], pdf.retrieved_at[:4])
 note = Source.from_text("| Part | Rated torque |\\n|---|---|\\n| GIM4305-10 | 1 N·m |\\n")
-print(note.kind, note.media_type, note.to_markdown().splitlines()[2])
+print(note.kind, note.media_type, note.text().splitlines()[2])           # markdown of a PDF/page: markdownify
 print(sorted(pdf.to_dict()))                                         # a CONTRACT §5 Reference source''',
     "verbs": '''\
 from source_highlighter import Source, TableCell, TextQuote
@@ -864,9 +864,8 @@ reference already carries.</p>
 
 <h3>2 · The verbs</h3>
 <div class="scroll"><table><tr><th>verb</th><th>does</th></tr>
-<tr><td><code>.capture(keep=("html","snapshot"))</code></td><td>saves the bytes: through <code>markdownify capture</code> when it is installed (every capture level, word boxes on the snapshot), else one polite request (robots.txt honoured). A no-op once saved.</td></tr>
-<tr><td><code>.to_markdown()</code></td><td>markdown of it: read as is for markdown, through <code>markdownify</code> for a PDF, page or image.</td></tr>
-<tr><td><code>.highlight(locations[, style])</code></td><td>→ <code>Highlighted</code>: the source + locations, as data. Nothing drawn yet.</td></tr>
+<tr><td><code>.capture(CaptureConfig(keep=("html","snapshot")))</code></td><td>saves the bytes through <a href="https://github.com/zacharyyamaoka/source_capture">source_capture</a>: local first, else every capture level in <code>keep</code> from one headless visit, else one polite request (robots.txt honoured). Returns the saved Source; a no-op once saved.</td></tr>
+<tr><td><code>.highlight(locations)</code></td><td>= <code>highlight(src, locations)</code> → <code>Highlighted</code>: the source + locations, as data. Nothing drawn yet.</td></tr>
 <tr><td><code>Highlighted.highlight(more[, style])</code></td><td>→ a new <code>Highlighted</code> with them added: batch or one at a time, exact duplicates dropped; a different style becomes its own layer.</td></tr>
 <tr><td><code>Highlighted.show(style)</code></td><td>draws it in that style (plus <code>color=</code>, <code>opacity=</code>, …; the value is unchanged) and opens it in your browser (never raised over your window) or inline in a notebook. <code>SOURCE_HIGHLIGHTER_BACKEND=none</code>, no display, or pytest: opens nothing.</td></tr>
 <tr><td><code>Highlighted.save(path, style)</code></td><td>draws it into a PNG / JPEG / marked PDF / HTML page; returns the marks and anything it could not place, with why.</td></tr>
