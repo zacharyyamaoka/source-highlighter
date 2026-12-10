@@ -27,8 +27,8 @@ import matplotlib.pyplot as plt
 from PIL import Image
 
 page = Image.open(result.outputs[0])
-fig, axis = plt.subplots(figsize=(10, 1.7))
-axis.imshow(page.crop((0, int(page.height * 0.27), page.width, int(page.height * 0.35))))
-axis.set_title(f"{len(result.marks)} drawn · {len(result.unresolved)} refused (reported above, not guessed)")
+fig, axis = plt.subplots(figsize=(6.4, 4))  # 16:10, the shape of a gallery card, so the picture fills it
+axis.imshow(page.crop((0, int(page.height * 0.17), int(page.width * 0.7), int(page.height * 0.45))))
+axis.set_title(f"{len(result.marks)} drawn · {len(result.unresolved)} refused, not guessed", fontsize=14)
 axis.axis("off")
 fig.tight_layout()

@@ -29,10 +29,10 @@ print(len(boxed.marks), "marks boxed,", len(spot.marks), "spotlit")
 # %%
 # The two drawings side by side, cropped to the part of page 2 where the marks are.
 
-fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
+fig, axes = plt.subplots(2, 1, figsize=(6.4, 4))  # 16:10, the shape of a gallery card, so the picture fills it
 for axis, result, title in zip(axes, (boxed, spot), ("box", "spotlight")):
     page = Image.open(result.outputs[0])
-    axis.imshow(page.crop((0, int(page.height * 0.22), int(page.width * 0.6), int(page.height * 0.40))))
-    axis.set_title(title)
+    axis.imshow(page.crop((0, int(page.height * 0.256), int(page.width * 0.6), int(page.height * 0.362))))
+    axis.set_title(title, fontsize=13)
     axis.axis("off")
 fig.tight_layout()  # mkdocs-gallery captures the figure; plt.show() opens it when run by hand
