@@ -1,4 +1,7 @@
-# Runs the test suite, then deploys site/ to GitHub Pages with the run's results in it (site/tests.json).
+# Runs the test suite, builds the MkDocs docs (the Pages root) and publishes the hand-built landing page site/ under
+# /showcase/ with the run's results in it (site/tests.json).
+# WHY both (package standard, 2026-12-10): the docs site is the standard every package shares; the landing page and its
+# live gallery stay as built, one level down, so nothing in it had to change but its links to the README's old sections.
 # WHY tests here (Zach, 2026-11-16): the landing page shows the tests and whether they pass — real CI output from the
 # commit being deployed, never a hand-written list. A red suite still deploys, so the page shows it red.
 # WHY site/index.html and site/media are built locally (scripts/build_site.py) and committed: the hero is recorded
@@ -43,10 +46,16 @@ jobs:
         run: python3 scripts/ci_tests_json.py junit.xml site/tests.json
       - name: Stage the live gallery
         run: uv run python scripts/build_site.py --stage
+      - name: Package graph
+        run: python3 tools/package_graph.py --check
+      - name: Docs
+        run: uv run --group docs mkdocs build --strict
+      - name: Showcase into the docs at /showcase/
+        run: cp -r site build/site/showcase
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: build/site
           include-hidden-files: true
   # WHY a separate deploy job (2026-11-25): with upload and deploy in one job, deploy-pages listed the run's artifacts
   # ~1 s after the upload finalized and found 0 (runs 45447437398, 45580157872), though the API shows the artifact.

@@ -1,5 +1,26 @@
 # source-highlighter — agent context
 
+This repo follows Zach's package standard (github.com/zacharyyamaoka/package_template). Its shape is the contract
+between packages, so keep it:
+
+- **README is the map, docs/ is the content.** README sections between `--8<-- [start:x]` / `[end:x]` markers are
+  included into the docs home verbatim; write them once, in the README. Everything deeper goes in docs/.
+- **docs/ has four kinds** (Diátaxis): tutorial/ (learning, simple → complex), how-to/ (one goal each), reference/
+  (generated from docstrings — write docstrings, not pages), explanation/ (contract.md, why). Decisions are
+  docs/peps/NNNN-slug.md, shown under the Explanation tab (see the "Record decisions" block below). Plus the gallery,
+  built from `examples/plot_NN_*.py` (fixtures from tests/fixtures, no network), run on every docs build.
+- **Python sits at the root** (src/, tests/, examples/, pyproject.toml); js/ (the ES module) and viewer/ (open.html,
+  Lens, Peek) stay where they are. WHY not python/ + js/ lanes yet: consumers install
+  `git+https://github.com/zacharyyamaoka/source-highlighter` with no subdirectory, and blackbox_agent / robotparts
+  vendor viewer/ and js/ by path; moving them is its own step with its consumers.
+- **The showcase is the hand-built landing page** (`site/index.html`, `scripts/build_site.py`), published at
+  /showcase/ beside the MkDocs site (built into build/site). The Pages workflow builds both.
+- **package.toml holds facts about this package only.** Built on is generated from it; Used by is generated from the
+  other packages' built_on (`python3 tools/package_graph.py --write --roots ~`). Never hand-edit either table.
+- **Reports** (HTML about work done, and their builders in reports/builders/) go in reports/, never docs/.
+
+Run: `uv run pytest -q` · docs: `uv run --group docs mkdocs serve`
+
 <!-- decisions:begin -->
 ## Record decisions
 

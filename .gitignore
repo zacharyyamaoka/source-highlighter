@@ -7,3 +7,6 @@ demo/vendor/
 demo/assets/
 site/lib/
 site/tests.json
+build/
+docs/gallery/
+reports/media/

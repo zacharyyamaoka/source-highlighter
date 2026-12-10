@@ -40,6 +40,9 @@ REPO = Path(__file__).resolve().parents[1]
 SITE = REPO / "site"
 MEDIA = SITE / "media"
 GITHUB = "https://github.com/zacharyyamaoka/source-highlighter"
+# WHY relative (package standard, 2026-12-10): this page is published at /showcase/ beside the MkDocs docs, which
+# now hold the contract and the how-to sections the README used to; links go up one level to them.
+DOCS = "../"
 GIM_URL = "https://www.steadywin.cn/en/h-pd-9.html"
 GIM_TABLE = 33  # the spec table is the page's 33rd <table> (the rest are its navigation)
 
@@ -593,7 +596,7 @@ def output_block(output: str) -> str:
 # --- the page --------------------------------------------------------------------------------------------------------
 
 
-CONTRACT7 = f"{GITHUB}/blob/main/CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24"
+CONTRACT7 = f"{DOCS}explanation/contract/#7-open-a-source-at-a-location-with-no-server-added-2026-11-24"
 VENDOR_COMMAND = "python3 scripts/vendor.py --ref main --into your-app/static/source-highlighter"
 
 
@@ -638,7 +641,7 @@ def build_viewers_section() -> str:
         "A whole reference set, one reference per page: its stored copy marked, ‹ › and ← → through the set, the status, "
         "both links, and a folding Details panel. Runs from the same static folder.",
         lens_snippet, "bash",
-        f'<a href="{html.escape(lens_url)}">Open it full page ↗</a><a href="{GITHUB}#view-a-reference-set">README: View a reference set</a>'
+        f'<a href="{html.escape(lens_url)}">Open it full page ↗</a><a href="{DOCS}how-to/view-a-reference-set/">Docs: View a reference set</a>'
         f'<a href="{CONTRACT7}">CONTRACT §7</a>', wide=True)
     peek_card = card(
         "peek.js", "one script tag · live here",
@@ -647,7 +650,7 @@ def build_viewers_section() -> str:
         'loads it — try it: <span id="peek-demo">the LRS-350-36 is rated at <span data-ref="rated-power">349.2 W</span> '
         '(<span data-ref="efficiency">88.5 %</span> efficient); the AK80-9 at <span data-ref="ak80-rated-torque">9 N·m</span>.</span>',
         peek_snippet, "xml",
-        f'<a href="lib/peek-demo.html">Open the demo page ↗</a><a href="{GITHUB}#view-a-reference-set">README</a><a href="{CONTRACT7}">CONTRACT §7</a>')
+        f'<a href="lib/peek-demo.html">Open the demo page ↗</a><a href="{DOCS}how-to/view-a-reference-set/">Docs</a><a href="{CONTRACT7}">CONTRACT §7</a>')
     module_card = card(
         "source-highlighter.js", "ES module",
         '<a href="#gallery"><img src="media/hero-poster.jpg" alt="The module boxing cells of the GIM4305-10 spec table, live in a page" width="1280" height="720" loading="lazy"></a>',
@@ -655,15 +658,15 @@ def build_viewers_section() -> str:
         "(<code>highlight-click</code>), drive it with <code>update()</code> and <code>focus()</code>. Every card in the "
         "<a href=\"#gallery\">Gallery</a> below is this module, live.",
         module_snippet, "javascript",
-        f'<a href="#gallery">Live gallery ↓</a><a href="{GITHUB}#drop-it-into-an-app">README: Drop it into an app</a>'
-        f'<a href="{GITHUB}/blob/main/CONTRACT.md#4-out">CONTRACT §4</a>')
+        f'<a href="#gallery">Live gallery ↓</a><a href="{DOCS}how-to/drop-it-into-an-app/">Docs: Drop it into an app</a>'
+        f'<a href="{DOCS}explanation/contract/#4-out">CONTRACT §4</a>')
     show_card = card(
         ".show()", "Python",
         '<img src="media/viewers/show.jpg" alt="The page .show() writes: the LRS-350 page with two boxed values" width="1280" height="760" loading="lazy">',
         "From Python or a notebook: draws the marks and opens the page in your browser (never over your window), or inline "
         "in Jupyter. <code>.save(path, style)</code> writes the PNG / marked PDF instead.",
         show_snippet, "python",
-        f'<a href="#api">The API ↓</a><a href="{GITHUB}/blob/main/docs/peps/0001-the-source-type.md">PEP 0001</a>')
+        f'<a href="#api">The API ↓</a><a href="{DOCS}peps/0001-the-source-type/">PEP 0001</a>')
     return f"""<section id="viewers"><h2>Standard viewers — they ship with it</h2>
 <p class="sub">You don't have to build a viewer. These come in the package, ready to drop into any site or app: copy them in
 with one command (shadcn-style — the files land in your repo, pinned by commit and sha256 in <code>VENDOR.json</code>), or link
@@ -835,7 +838,7 @@ code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em
 page) and how (highlight, box, underline, spotlight, blackout). You get the source back with those places marked — as a
 picture, a marked PDF, or live in a browser — through <a href="#viewers">standard viewers that ship with it</a>, ready to drop
 into any site. It never decides <em>what</em> to mark; that's the caller's job.</p>
-<p class="links"><a href="{GITHUB}">GitHub</a><a href="{GITHUB}/blob/main/docs/peps/0001-the-source-type.md">PEP 0001: the Source type</a><a href="{GITHUB}/blob/main/CONTRACT.md">CONTRACT</a><a href="#viewers">Standard viewers</a><a href="#gallery">Live gallery</a><a href="#tests">Tests</a></p>
+<p class="links"><a href="{DOCS}">Docs</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}peps/0001-the-source-type/">PEP 0001: the Source type</a><a href="{DOCS}explanation/contract/">CONTRACT</a><a href="#viewers">Standard viewers</a><a href="#gallery">Live gallery</a><a href="#tests">Tests</a></p>
 </header>
 
 <div class="hero">{hero_media}
