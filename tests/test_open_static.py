@@ -495,3 +495,102 @@ def test_a_drawing_whose_text_is_only_its_dimensions(chromium, http_base, site):
     page = open_view(chromium, http_base, {"src": "../sources/drawing.pdf", "where": "page=1&text=Rated"})
     assert page.evaluate(MEASURE)["statusText"] == 'Not located: "Rated" is not in the source on page 1'  # it could be there: not excused
     page.context.close()
+
+
+# ---- also=: every other value cited on the same source, drawn faint and toggleable ---------------------------------
+
+ALSO_MEASURE = """() => {
+    const opacityOf = (node) => { let o = 1; for (let n = node; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+    return [...document.querySelectorAll(".sh-mark")].map((mark) => {
+        const page = mark.closest(".sh-page");
+        const origin = page.getBoundingClientRect();
+        const r = mark.getBoundingClientRect();
+        const css = getComputedStyle(mark);
+        return {id: mark.dataset.id, focus: mark.classList.contains("sh-focus"),
+                visible: r.width > 0 && r.height > 0 && css.display !== "none" && css.visibility !== "hidden",
+                opacity: opacityOf(mark), outlineColor: css.outlineColor, outlineWidth: parseFloat(css.outlineWidth) || 0,
+                rect: [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top],
+                screen: [r.left, r.top, r.right, r.bottom]};
+    });
+}"""
+
+
+def percent_box(rect, width, height) -> str:
+    x0, y0, x1, y1 = rect
+    return f"xywh=percent:{x0 / width * 100:.4f},{y0 / height * 100:.4f},{(x1 - x0) / width * 100:.4f},{(y1 - y0) / height * 100:.4f}"
+
+
+def test_also_marks_the_other_values_faint_and_the_toggle_hides_them(chromium, http_base):
+    """The cited value is the bold, focused mark; every other value cited on the same stored copy (also=label|place)
+    is drawn faint on the page shown, counted here vs elsewhere, listed in Details, and hidden by a remembered toggle."""
+    width, height = page_size(2)
+    rated = pdfplumber_quote(2, "349.2W")
+    volts = [449.767, 73.5358, 461.5026, 81.3358]  # "36V" in the LRS-350-36 column (pdfplumber: the first of four hits)
+    also = [
+        f"DC voltage|page=2&{percent_box(volts, width, height)}",
+        "Spec heading|page=2&text=SPECIFICATION",
+        "Derating|page=3&text=Derating Curve",
+        "Nowhere|page=2&text=1234.5W",
+    ]
+    params = {"src": "../sources/lrs-350.pdf", "where": f"page=2&{percent_box(rated, width, height)}", "label": "Rated power", "also": also}
+    page = open_view(chromium, http_base, params, storage={"sh-open:details": "open"})
+    measured = page.evaluate(MEASURE)
+    assert measured["statusText"] == "Marked on page 2"  # the answer is about the cited value only
+    marks = {mark["id"]: mark for mark in page.evaluate(ALSO_MEASURE)}
+    assert set(marks) == {"where-1", "also-1", "also-2"}, marks  # page 3's is not drawn on page 2; the bogus one never
+
+    cited, voltage, heading = marks["where-1"], marks["also-1"], marks["also-2"]
+    zoom = measured["zoom"]
+    assert_close(cited["rect"], padded(rated, zoom, width, height), "cited box")
+    assert_close(voltage["rect"], padded(volts, zoom, width, height), "also box")
+    assert_close(heading["rect"], padded(pdfplumber_quote(2, "SPECIFICATION"), zoom, width, height), "also words")
+    # visually distinct, measured: the cited mark is opaque, thicker and focused; the others faint, thin, another colour
+    assert cited["focus"] and not voltage["focus"]
+    assert cited["opacity"] >= 0.99 and voltage["opacity"] <= 0.6 and heading["opacity"] <= 0.6
+    assert voltage["outlineWidth"] < cited["outlineWidth"]
+    assert voltage["outlineColor"] != cited["outlineColor"]
+    assert_in_view(measured, next(mark for mark in measured["marks"] if mark["id"] == "where-1"))
+
+    toggle = page.evaluate("""() => { const t = document.querySelector('.o-also'); const box = t.querySelector('input');
+        return {shown: !t.hidden, checked: box.checked, text: t.textContent, here: t.dataset.here, elsewhere: t.dataset.elsewhere, missing: t.dataset.missing}; }""")
+    assert toggle["shown"] and toggle["checked"]
+    assert (toggle["here"], toggle["elsewhere"], toggle["missing"]) == ("2", "1", "1"), toggle
+    assert "4 other marks" in toggle["text"] and "2 on this page" in toggle["text"], toggle
+    listed = page.evaluate("() => [...document.querySelectorAll('.o-also-list li')].map((li) => li.textContent)")
+    assert len(listed) == 4
+    assert "DC voltage" in listed[0] and "Marked" in listed[0]
+    assert "Derating" in listed[2] and "page 3" in listed[2]
+    assert "Nowhere" in listed[3] and "not located" in listed[3]
+    shot(page, "also-shown")
+
+    # clicking a listed other value focuses its mark
+    page.click(".o-also-list li:nth-child(2) .o-jump")
+    page.wait_for_function("document.querySelector('.sh-mark[data-id=also-2]').classList.contains('sh-focus')")
+
+    # the toggle hides them (and only them), and the choice is remembered across a reload
+    page.click(".o-also input")
+    page.wait_for_function("document.body.dataset.ready === '1' && document.body.dataset.also === 'hidden'")
+    after = {mark["id"]: mark for mark in page.evaluate(ALSO_MEASURE) if mark["visible"]}
+    assert set(after) == {"where-1"}, after
+    assert page.evaluate("() => localStorage.getItem('sh-open:also')") == "hidden"
+    shot(page, "also-hidden")
+    page.reload()
+    page.wait_for_function(READY, timeout=30000)
+    assert {mark["id"] for mark in page.evaluate(ALSO_MEASURE) if mark["visible"]} == {"where-1"}
+    assert page.evaluate("() => document.querySelector('.o-also input').checked") is False
+    page.click(".o-also input")
+    page.wait_for_function("document.body.dataset.ready === '1' && document.body.dataset.also === 'shown'")
+    assert {mark["id"] for mark in page.evaluate(ALSO_MEASURE) if mark["visible"]} == {"where-1", "also-1", "also-2"}
+
+    # an other value on another page: its button walks there and marks it
+    page.click(".o-also-list li:nth-child(3) .o-jump")
+    page.wait_for_function("document.body.dataset.ready === '1' && document.querySelector('.o-pos').textContent === 'page 3 of 4'")
+    page.wait_for_function("document.querySelector('.sh-mark[data-id=also-3]')?.classList.contains('sh-focus')")
+    assert page.problems == []
+    page.context.close()
+
+
+def test_no_also_means_no_toggle(chromium, http_base):
+    page = open_view(chromium, http_base, {"src": "../sources/lrs-350.pdf", "where": "page=2&text=349.2W"})
+    assert page.evaluate("() => document.querySelector('.o-also').hidden") is True
+    page.context.close()

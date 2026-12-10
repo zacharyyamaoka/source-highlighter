@@ -12,6 +12,7 @@
     open.html?src=<stored copy>&where=<source_msgs selector>[&where=…][&quote=<the source's words>]
              [&label=<what the value is>][&url=<the live page>][&retrieved=<access date>][&sha256=<of the stored copy>]
              [&kind=pdf|image|html|text|markdown][&page=N][&style=…][&zoom=fit|N][&pdfjs=<pdf.min.mjs>][&embed=1]
+             [&also=<label>|<place>][&also=…]   every other value cited on the same stored copy, drawn faint
 
   It lands scrolled to the place with the mark drawn: a box for a page box, the quote's words for a quote, both when both.
 -->
@@ -29,6 +30,7 @@
       <span class="o-pos"></span>
       <button type="button" class="o-btn o-next" title="Next page" aria-label="Next page">›</button>
     </nav>
+    <label class="o-also" hidden><input type="checkbox" checked aria-label="Show the other values cited on this source"> <span class="o-also-text"></span></label>
     <span class="o-links"></span>
     <button type="button" class="o-btn o-details-toggle" aria-expanded="false" title="Show or hide the details">Details</button>
   </div>
@@ -38,6 +40,7 @@
   <div class="o-split" role="separator" aria-orientation="vertical" title="Drag to resize the details"></div>
   <aside class="o-details" aria-label="Details">
     <section><h4>Where</h4><ul class="o-where"></ul></section>
+    <section class="o-also-section" hidden><h4>Other values on this source</h4><ul class="o-where o-also-list"></ul></section>
     <section><h4>Source</h4><dl class="o-source"></dl></section>
     <section><h4>View</h4>
       <label class="o-field">Mark <select class="o-style" aria-label="Mark style"><option value="">as cited (box / highlight)</option><option>highlight</option><option>box</option><option>underline</option><option>spotlight</option></select></label>

@@ -32,7 +32,7 @@ function readParams() {
   const hash = location.hash.replace(/^#/, "");
   if (/(^|&)(src|where|quote)=/.test(hash)) {
     for (const [key, value] of new URLSearchParams(hash)) {
-      if (key === "where") merged.append(key, value);
+      if (key === "where" || key === "also") merged.append(key, value);
       else merged.set(key, value);
     }
   }
@@ -40,6 +40,16 @@ function readParams() {
 }
 
 const params = readParams();
+
+/**
+ * `also=<label>|<place>`: another value cited on the same stored copy. Everything before the first `|` is its label, the
+ * rest is a place in the same encoding as `where` (a place that itself holds a `|` and has no label is written `|<place>`).
+ */
+function parseAlso(value) {
+  const bar = value.indexOf("|");
+  return bar === -1 ? { label: "", given: value.trim() } : { label: value.slice(0, bar).trim(), given: value.slice(bar + 1).trim() };
+}
+
 const request = {
   src: params.get("src"),
   kind: params.get("kind"),
@@ -54,7 +64,16 @@ const request = {
   zoom: params.get("zoom") || "",
   pdfjs: params.get("pdfjs") || document.querySelector('meta[name="source-highlighter:pdfjs"]')?.content || "pdfjs/pdf.min.mjs",
   embed: params.get("embed") === "1",
+  also: params.getAll("also").map(parseAlso).filter((also) => also.given),
 };
+
+// WHY faint and neutral (Zach, 2026-12-10): the cited value is the one answer, so it stays the bold red mark in focus;
+// the other values read from the same file are context — a thin grey outline, a pale grey wash for words — that a
+// reader can see the rest of the sheet's citations against, or switch off.
+const ALSO_BOX = { name: "box", color: "#57606a", opacity: 0.5, width: 1 };
+const ALSO_WORDS = { name: "highlight", color: "#8c959f", opacity: 0.3 };
+const isAlso = (id) => String(id).startsWith("also-");
+const alsoShown = () => remember("sh-open:also") !== "hidden";
 
 function remember(key, value) {
   try {
@@ -187,10 +206,26 @@ function plan(kind, text) {
   const boxes = entries.filter((entry) => entry.location && geometry(entry.location)).map((entry) => entry.location);
   const words = entries.filter((entry) => entry.location && !geometry(entry.location)).map((entry) => entry.location);
   const layers = [];
+  // The other values go first, so the cited mark is painted over them. Hidden, they are still drawn (at no opacity) so
+  // the count of where they are stays measured, not guessed.
+  const also = request.also.map(({ label, given }, index) => {
+    const id = `also-${index + 1}`;
+    try {
+      const value = given.startsWith("{") ? JSON.parse(given) : given;
+      return { id, label, given, location: { ...asLocation(value, kind, text), id, label: label || undefined } };
+    } catch (error) {
+      return { id, label, given, problem: error.name === "Unconvertible" ? error.message : `cannot read it: ${error.message}` };
+    }
+  });
+  const shown = alsoShown();
+  const alsoBoxes = also.filter((entry) => entry.location && geometry(entry.location)).map((entry) => entry.location);
+  const alsoWords = also.filter((entry) => entry.location && !geometry(entry.location)).map((entry) => entry.location);
+  if (alsoBoxes.length) layers.push({ locations: alsoBoxes, style: { ...ALSO_BOX, opacity: shown ? ALSO_BOX.opacity : 0 } });
+  if (alsoWords.length) layers.push({ locations: alsoWords, style: { ...ALSO_WORDS, opacity: shown ? ALSO_WORDS.opacity : 0 } });
   if (boxes.length) layers.push({ locations: boxes, style: forced || "box" });
   if (words.length) layers.push({ locations: words, style: forced || "highlight" });
   if (!layers.length) layers.push({ locations: [], style: "highlight" });
-  return { entries, layers };
+  return { entries, also, layers };
 }
 
 /** The pages a PDF needs drawn: the one cited page, or every page when the places are on several or unknown. */
@@ -208,6 +243,7 @@ const state = {
   kind: null,
   text: null,
   entries: [],
+  also: [], // the other values on this stored copy: {id, label, given, location?, problem?}
   layers: [],
   view: null,
   shownPage: null, // a PDF drawn one page at a time: the page on screen (null: every page)
@@ -232,8 +268,9 @@ function statusOf(result) {
     located = counted.filter((entry) => entry.location && resolvedIds.has(entry.id));
   }
   const missing = counted.filter((entry) => !located.includes(entry));
-  const approximate = result.marks.find((mark) => mark.found && !mark.found.exact);
-  const pages = [...new Set(result.marks.map((mark) => mark.page))].sort((a, b) => a - b);
+  const cited = result.marks.filter((mark) => !isAlso(mark.id));
+  const approximate = cited.find((mark) => mark.found && !mark.found.exact);
+  const pages = [...new Set(cited.map((mark) => mark.page))].sort((a, b) => a - b);
   const where = state.kind === "pdf" || state.kind === "image" ? (state.kind === "pdf" && pages.length ? ` on page ${pages.join(", ")}` : "") : "";
   if (!counted.length) {
     const quiet = state.entries.find((entry) => entry.quiet);
@@ -305,6 +342,101 @@ function listWhere(result) {
   if (!state.entries.length) list.append(el("li", "o-faint", "No place was given: add where=<selector> or quote=<the source's words> to the link."));
 }
 
+/** Where each other value is: drawn here, on another page of the PDF, or not located (and why). */
+function alsoWhere(result) {
+  const drawn = new Set(result.marks.map((mark) => String(mark.id)));
+  const reasons = new Map(result.unresolved.filter((entry) => entry.location).map((entry) => [String(entry.location.id), entry.reason]));
+  return state.also.map((entry) => {
+    if (drawn.has(entry.id)) return { entry, where: "here", mark: result.marks.find((mark) => String(mark.id) === entry.id) };
+    const reason = entry.problem || reasons.get(entry.id) || "not drawn";
+    if (PAGE_NOT_RENDERED.test(reason)) return { entry, where: "elsewhere", reason };
+    return { entry, where: "missing", reason };
+  });
+}
+
+function showAlso(result) {
+  const toggle = $(".o-also");
+  const section = $(".o-also-section");
+  toggle.hidden = request.embed || !state.also.length;
+  section.hidden = !state.also.length;
+  body.dataset.also = state.also.length ? (alsoShown() ? "shown" : "hidden") : "";
+  if (!state.also.length) return;
+  const places = alsoWhere(result);
+  const count = (where) => places.filter((place) => place.where === where).length;
+  const [here, elsewhere, missing] = [count("here"), count("elsewhere"), count("missing")];
+  Object.assign(toggle.dataset, { here: String(here), elsewhere: String(elsewhere), missing: String(missing) });
+  toggle.querySelector("input").checked = alsoShown();
+  const paged = state.kind === "pdf" && state.shownPage !== null;
+  const parts = [paged ? `${here} on this page` : `${here} marked`];
+  if (elsewhere) parts.push(`${elsewhere} on other pages`);
+  if (missing) parts.push(`${missing} not located`);
+  const total = state.also.length;
+  $(".o-also-text").textContent = `${total} other mark${total === 1 ? "" : "s"} · ${parts.join(" · ")}`;
+  toggle.title = "The other values cited from this same stored copy, drawn faint. Untick to hide them (remembered).";
+
+  const list = $(".o-also-list");
+  list.replaceChildren();
+  for (const place of places) {
+    const { entry } = place;
+    const item = el("li");
+    item.dataset.id = entry.id;
+    if (entry.label) item.append(el("b", "o-also-label", entry.label));
+    item.append(el("code", "", entry.given));
+    if (place.where === "here") {
+      const page = state.kind === "pdf" ? ` on page ${place.mark.page}` : "";
+      const button = el("button", "o-jump", `Marked${page}`);
+      button.type = "button";
+      button.addEventListener("click", () => focusAlso(entry));
+      item.append(button);
+    } else if (place.where === "elsewhere") {
+      const button = el("button", "o-jump", `on page ${entry.location.page} — go there`);
+      button.type = "button";
+      button.addEventListener("click", () => focusAlso(entry));
+      item.append(button);
+    } else {
+      item.append(el("p", "o-problem", `not located: ${place.reason}`));
+    }
+    list.append(item);
+  }
+}
+
+/** A faint label beside each other value, shown while the pointer is on it or after it was picked from the list. */
+function labelAlso() {
+  for (const mark of host.querySelectorAll(".sh-mark[data-id^='also-']")) {
+    const entry = state.also.find((also) => also.id === mark.dataset.id);
+    const overlay = mark.closest(".sh-overlay");
+    if (!entry?.label || !overlay) continue;
+    const chip = el("span", "o-also-chip", entry.label);
+    chip.dataset.for = entry.id;
+    chip.hidden = true;
+    Object.assign(chip.style, { left: mark.style.left, top: mark.style.top });
+    overlay.append(chip);
+    mark.addEventListener("pointerenter", () => { chip.hidden = !alsoShown(); });
+    mark.addEventListener("pointerleave", () => { if (!chip.classList.contains("o-picked")) chip.hidden = true; });
+  }
+}
+
+async function focusAlso(entry) {
+  if (!alsoShown()) await setAlso(true);
+  const page = entry.location?.page;
+  if (state.kind === "pdf" && state.shownPage !== null && Number.isInteger(page) && page !== state.shownPage) await draw(page);
+  for (const chip of host.querySelectorAll(".o-also-chip")) {
+    const picked = chip.dataset.for === entry.id;
+    chip.classList.toggle("o-picked", picked);
+    chip.hidden = !picked;
+  }
+  await state.view?.focus(entry.id);
+}
+
+async function setAlso(shown) {
+  remember("sh-open:also", shown ? "shown" : "hidden");
+  body.dataset.ready = "";
+  state.layers = plan(state.kind, state.text).layers;
+  await state.view.update({ layers: state.layers });
+  afterDraw(state.view.result, { scroll: false });
+  body.dataset.ready = "1";
+}
+
 function showSource() {
   const list = $(".o-source");
   list.replaceChildren();
@@ -367,24 +499,29 @@ async function draw(page, { initial = false } = {}) {
   if (!zoomChoice) {
     const better = readableZoom(view.zoom);
     if (better !== null) {
-      await view.focus(result.marks[0]?.id ?? "", { zoom: better });
+      await view.focus(result.marks.find((mark) => !isAlso(mark.id))?.id ?? "", { zoom: better });
       result = view.result;
     }
   }
   state.pageCount = view.pageCount ?? state.pageCount;
   if (initial || state.first === null) state.first = result;
-  const first = host.querySelector(".sh-mark");
-  if (first) {
-    centerInScrollers(first);
-    first.classList.add("sh-focus");
-  }
   updatePages();
-  if (!request.embed) {
-    listWhere(result);
-    showSource();
-  }
+  afterDraw(result, { scroll: true });
+  if (!request.embed) showSource();
   body.dataset.ready = "1";
   return result;
+}
+
+/** After the marks are (re)drawn: the cited mark in focus, the other values labelled, counted and listed. */
+function afterDraw(result, { scroll }) {
+  const first = host.querySelector(".sh-mark:not([data-id^='also-'])");
+  if (first) {
+    if (scroll) centerInScrollers(first);
+    first.classList.add("sh-focus");
+  }
+  labelAlso();
+  showAlso(result);
+  if (!request.embed) listWhere(result);
 }
 
 function updatePages() {
@@ -469,8 +606,9 @@ async function main() {
       if (!response.ok) throw new Error(`could not fetch ${state.srcUrl}: HTTP ${response.status}`);
       state.text = await response.text();
     }
-    const { entries, layers } = plan(state.kind, state.text);
+    const { entries, also, layers } = plan(state.kind, state.text);
     state.entries = entries;
+    state.also = also;
     state.layers = layers;
     const page = state.kind === "pdf" ? pagesToShow(entries) : null;
     state.citedPage = page;
@@ -518,6 +656,7 @@ styleSelect.addEventListener("change", () => {
   state.layers = layers;
   draw(state.shownPage);
 });
+$(".o-also input").addEventListener("change", (event) => setAlso(event.target.checked));
 const zoomSelect = $(".o-zoom");
 zoomSelect.value = request.zoom || remember("sh-open:zoom") || "";
 zoomSelect.addEventListener("change", () => {

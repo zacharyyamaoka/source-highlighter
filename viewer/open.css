@@ -47,6 +47,13 @@ code { font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 .o-btn:hover { background: var(--soft); }
 .o-btn[disabled] { opacity: .4; cursor: default; }
 .o-prev, .o-next { width: 28px; padding: 3px 0; font-size: 15px; line-height: 1.2; }
+.o-also { display: inline-flex; align-items: center; gap: 5px; color: var(--mute); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.o-also input { margin: 0; }
+.o-also-label { font-size: 12px; }
+/* The other values: hidden ones are still drawn at no opacity (so their count stays measured), and take no pointer. */
+body[data-also="hidden"] .sh-mark[data-id^="also-"], body[data-also="hidden"] .o-also-chip { visibility: hidden; pointer-events: none; }
+.o-also-chip { position: absolute; transform: translateY(calc(-100% - 2px)); padding: 0 4px; font: 600 10px/1.5 system-ui, sans-serif;
+  color: #57606a; background: rgba(255,255,255,.92); border: 1px solid #d0d7de; border-radius: 3px; white-space: nowrap; pointer-events: none; z-index: 1; }
 .o-details-toggle[aria-expanded="true"] { background: var(--soft); border-color: var(--faint); }
 
 .o-body { flex: 1; min-height: 0; display: flex; }

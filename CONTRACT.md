@@ -149,6 +149,7 @@ directly not just to the page, but see highlighted the exact text that you got t
 open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source's words>][&label=<what the value is>]
          [&url=<the original>][&retrieved=<access date>][&sha256=<of the stored copy>]
          [&kind=pdf|image|html|text|markdown][&page=N][&style=<§3 style>][&zoom=fit|N][&pdfjs=<pdf.min.mjs URL>][&embed=1]
+         [&also=<label>|<place>][&also=…]
 ```
 
 | Parameter | Meaning |
@@ -157,6 +158,7 @@ open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source'
 | `where` (repeatable) | a place: a source_msgs compact selector (PEP 0001 §6 — `page=2&xywh=percent:61,40,7,2`, `page=2&text=350.4W`, `text=Rated%20torque-,9,-Outer`, `table=1&row=7&col=3`, …; robot_models' `Stated.where` / `.anchor` as stored), percent-encoded as one query value; or a §2 Location as JSON — an html Location carrying `source_range` + `xpath` + `text_quote` has no single compact string |
 | `quote` | the source's own words for the value, shown in the header verbatim; on a PDF, HTML or text source also found and highlighted (on the page of the first `where` that names one); on an image shown only — an image has no text |
 | `label`, `url`, `retrieved`, `sha256` | what the value is; the original URL (the live link, highlighted by the browser as in §6); the access date (the stored link's date); the stored copy's sha256, checked in the browser — other bytes are said, amber |
+| `also` (repeatable, added 2026-12-10) | another value cited on the same stored copy, as `<label>\|<place>`: everything before the first `\|` is its label, the rest a place in `where`'s encoding (compact selector or JSON; a place holding a `\|` with no label is written `\|<place>`). Drawn faint beside the cited mark, never counted in the status |
 | `kind`, `page`, `style`, `zoom`, `pdfjs`, `embed` | the source kind when `src` has no telling extension; the PDF page to show; one §3 style for every mark; `fit` or a number; another pdf.js (default `pdfjs/pdf.min.mjs` beside the page); `embed=1`: only the source with the mark in the middle and an "Open ↗" link, for a preview inside another page |
 
 - **What is drawn:** a page box or a whole page as `box`, anything text-anchored (a quote, an html range, a markdown span)
@@ -169,6 +171,13 @@ open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source'
   layer, or one shorter than the quote (a drawing exported as vector art, a scan), says so — only a page box can mark
   it; beside a box that marked the place, its quote is shown, not searched, like a quote on an image. A caller holding
   a box because the words cannot be found (robot_models writes `where` only then) passes them as `label`, not `quote`.
+- **The other values (`also`):** drawn under the cited mark in a thin grey outline (a box) or a pale grey wash (words),
+  at half opacity or less; the cited mark stays the bold, focused one the page lands on. A header checkbox — *N other
+  marks · X on this page · Y on other pages · Z not located* — shows or hides them (remembered as `sh-open:also`;
+  shown by default); hidden they are still resolved, so the counts stay measured. On a PDF only the page shown is
+  drawn: the others count as *on other pages*, and their entry in Details ("Other values on this source") walks there.
+  A label shows beside a mark on hover or when picked from that list. Truth as for `where`: an `also` place that does
+  not resolve is listed as *not located: <why>* and nothing is drawn for it.
 - **No server:** no `/api/*`, no build step. From `file://`, Chromium reads nothing beside the page unless started with
   `--allow-file-access-from-files`; without it the page says so and offers the stored copy in the browser's own
   viewer at its page, and the one-line command that serves the folder.
