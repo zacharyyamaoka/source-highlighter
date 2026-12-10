@@ -25,6 +25,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import textwrap
 import threading
@@ -33,7 +34,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import source_highlighter
-from source_highlighter import Source, TableCell, TextQuote
+from source_highlighter import PageBox, Source, TableCell, TextQuote
 
 REPO = Path(__file__).resolve().parents[1]
 SITE = REPO / "site"
@@ -183,7 +184,7 @@ def record_hero(gim: Source, scratch: Path) -> None:
 # --- the gallery: every card is the live drop-in viewer -------------------------------------------------------------
 
 FIXTURES = REPO / "tests" / "fixtures"
-HLJS_LANGUAGES = ("python", "javascript", "bash", "json")
+HLJS_LANGUAGES = ("python", "javascript", "bash", "json", "xml")
 LIB = SITE / "lib"  # staged, not committed: the module, its vendored parts, PDF.js and the gallery's sources
 
 
@@ -210,6 +211,121 @@ def stage_live_assets() -> None:
         shutil.copy(hljs / "es" / "languages" / f"{language}.min.js", LIB / "hljs" / "languages" / f"{language}.min.js")
     shutil.copy(hljs / "styles" / "github-dark.min.css", LIB / "hljs" / "github-dark.min.css")
     shutil.copy(hljs / "LICENSE", LIB / "hljs" / "LICENSE")
+    stage_viewer_set()
+
+
+# --- the standard viewers, live: a publishable reference set (CONTRACT §7) ---------------------------------------------
+# WHY (Zach, 2026-12-10: "I thought the standard viewers were out of scope, when they were not!"): the page shows the
+# shipped viewers running, vendored here exactly as an app vendors them (scripts/vendor.py into lib/sh/), on a
+# reference set beside them (lib/refs.json + lib/stored/) — the same layout tests/test_static_sets.py measures.
+LRS_URL = "https://www.meanwell.com/LRS-350-SPEC.PDF"
+LRS = {"url": LRS_URL, "retrieved_at": "2026-10-29T19:44:27Z", "stored": {"pdf": "stored/lrs-350.pdf"}}
+VIEWER_REFS = [
+    {"id": "rated-power", "label": "Rated power — LRS-350-36", "source": LRS, "locations": [{"page": 2, "quote": "349.2W"}]},
+    {"id": "model", "label": "Model — LRS-350-36", "source": LRS, "locations": [{"page": 2, "quote": "LRS-350-36"}]},
+    {"id": "current-range", "label": "Current range — LRS-350-36", "source": LRS, "locations": [{"page": 2, "quote": "0 ~ 9.7A"}]},
+    {"id": "efficiency", "label": "Efficiency — LRS-350-36", "source": LRS, "locations": [{"page": 2, "quote": "88.5%"}]},
+    {"id": "derating", "label": "Derating curve", "source": LRS, "locations": [{"page": 3, "quote": "Derating Curve"}]},
+    {"id": "ak80-rated-torque", "label": "Rated torque — CubeMars AK80-9",
+     "source": {"url": "https://www.cubemars.com/product/ak80-9.html", "stored": {"html": "stored/cubemars-ak80-9.html"}},
+     "locations": [], "quote": "Rated torque (Nm)"},
+]
+
+
+def open_demo_query(*, embed: bool = False) -> str:
+    """open.html's query for the cited value + the other values on the same PDF (`also=`), from source_msgs selectors."""
+    from urllib.parse import urlencode
+
+    also = [("Model", TextQuote("LRS-350-36", page=2)), ("Current range", TextQuote("0 ~ 9.7A", page=2)),
+            ("Spec heading", TextQuote("SPECIFICATION", page=2)), ("Derating curve", TextQuote("Derating Curve", page=3))]
+    params = [("src", "../stored/lrs-350.pdf"), ("where", TextQuote("349.2W", page=2).compact()),
+              ("label", "Rated power — LRS-350-36"), ("url", LRS_URL)]
+    params += [("also", f"{label}|{selector.compact()}") for label, selector in also]
+    if embed:
+        params.append(("embed", "1"))
+    return urlencode(params)
+
+
+def lrs_boxes() -> list:
+    """The LRS-350-36 rated-power and model cells as PageBoxes, measured by pdfplumber (the static form marks a PDF by
+    box; finding a quote on a PDF is the interactive form's job)."""
+    import pdfplumber
+
+    with pdfplumber.open(FIXTURES / "lrs-350.pdf") as pdf:
+        page = pdf.pages[1]
+        hits = [page.search(quote, regex=False)[0] for quote in ("349.2W", "LRS-350-36")]
+        width, height = page.width, page.height
+    return [PageBox(2, round(hit["x0"] / width, 4), round(hit["top"] / height, 4), round((hit["x1"] - hit["x0"]) / width, 4),
+                    round((hit["bottom"] - hit["top"]) / height, 4)) for hit in hits]
+
+
+def stage_viewer_set() -> None:
+    """lib/sh/ = the vendored viewer bundle (working tree: in CI that is the commit), lib/stored/ + lib/refs.json = a set."""
+    subprocess.run([sys.executable, str(REPO / "scripts" / "vendor.py"), "--worktree", "--into", str(LIB / "sh")],
+                   check=True, capture_output=True)
+    (LIB / "stored").mkdir()
+    shutil.copy(FIXTURES / "lrs-350.pdf", LIB / "stored" / "lrs-350.pdf")
+    shutil.copy(FIXTURES / "cubemars-ak80-9.html", LIB / "stored" / "cubemars-ak80-9.html")
+    (LIB / "refs.json").write_text(json.dumps(VIEWER_REFS, ensure_ascii=False, indent=1), encoding="utf-8")
+    (LIB / "peek-demo.html").write_text(PEEK_DEMO_PAGE, encoding="utf-8")
+
+
+# A plain host page, as any blog or docs page would be: Peek is its one script tag (pictured, and linked from the card).
+PEEK_DEMO_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peek demo</title><style>body { margin: 0; background: #fff; color: #1c1d21; font: 17px/1.75 Georgia, serif; }
+main { max-width: 640px; margin: 0 auto; padding: 40px 16px 360px; } h1 { font: 600 22px system-ui, sans-serif; }</style></head>
+<body><main><h1>Picking a 36 V supply</h1>
+<p>The Mean Well LRS-350-36 is rated at <span data-ref="rated-power">349.2 W</span>, about
+<span data-ref="efficiency">88.5 % efficient</span> at full load, and delivers <span data-ref="current-range">0 to 9.7 A</span>.
+That is plenty for one CubeMars AK80-9, rated at <span data-ref="ak80-rated-torque">9 N·m</span>.</p>
+<p>Hover a value to see where it comes from; click it to pin the source.</p></main>
+<script type="module" src="sh/peek.js" data-refs="refs.json" data-static></script></body></html>
+"""
+
+
+VIEWERS_MEDIA = MEDIA / "viewers"  # committed: the README shows these too
+
+
+def shoot_viewers(scratch: Path) -> None:
+    """Screenshot each shipped viewer running on the staged set (and `.show()`'s page) into site/media/viewers/."""
+    from playwright.sync_api import sync_playwright
+
+    VIEWERS_MEDIA.mkdir(parents=True, exist_ok=True)
+    import dataclasses
+
+    source = dataclasses.replace(Source.from_file(FIXTURES / "lrs-350.pdf"), origin=LRS_URL)  # no machine path on the page
+    shown = source.highlight(lrs_boxes()).show("box")
+    server = _serve(SITE)
+    base = f"http://127.0.0.1:{server.server_address[1]}/"
+    ready = "['1', 'error', 'blocked'].includes(document.body.dataset.ready)"
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            context = browser.new_context(viewport={"width": 1280, "height": 760}, device_scale_factor=1, color_scheme="light")
+            page = context.new_page()
+            page.goto(f"{base}lib/sh/open.html?{open_demo_query()}")
+            page.wait_for_function(ready, timeout=30000)
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(VIEWERS_MEDIA / "open-also.jpg"), type="jpeg", quality=82)
+            page.goto(f"{base}lib/sh/lens.html?refs=../refs.json#ref=rated-power")
+            page.wait_for_function("document.querySelector('.l-stage')?.dataset.ready === '1'", timeout=30000)
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(VIEWERS_MEDIA / "lens.jpg"), type="jpeg", quality=82)
+            page.goto(shown.as_uri())
+            page.wait_for_load_state("load")
+            page.screenshot(path=str(VIEWERS_MEDIA / "show.jpg"), type="jpeg", quality=82)
+            # Peek on a plain host page: hover the rated-power value, picture the crop it shows in place
+            page.set_viewport_size({"width": 900, "height": 440})
+            page.goto(f"{base}lib/peek-demo.html")
+            page.wait_for_function("window.sourcePeek !== undefined", timeout=30000)
+            page.hover('[data-ref="rated-power"]')
+            page.wait_for_function("document.querySelector('.shp-card .shp-crop')?.dataset.ready === '1'", timeout=30000)
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(VIEWERS_MEDIA / "peek.jpg"), type="jpeg", quality=82)
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def live_cards() -> list[dict]:
@@ -477,6 +593,91 @@ def output_block(output: str) -> str:
 # --- the page --------------------------------------------------------------------------------------------------------
 
 
+CONTRACT7 = f"{GITHUB}/blob/main/CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24"
+VENDOR_COMMAND = "python3 scripts/vendor.py --ref main --into your-app/static/source-highlighter"
+
+
+def build_viewers_section() -> str:
+    """The shipped viewers, one card each: live where a page can host it, else a real screenshot; snippet; contract link."""
+    open_url = f"lib/sh/open.html?{open_demo_query()}"
+    refs_url = "lib/sh/open.html?refs=../refs.json&focus=rated-power"
+    lens_url = "lib/sh/lens.html?refs=../refs.json#ref=rated-power"
+    open_snippet = ("open.html?src=sources/lrs-350.pdf&where=page%3D2%26text%3D349.2W&label=Rated%20power\n"
+                    "         &also=Model%7Cpage%3D2%26text%3DLRS-350-36          ← other values on this source, faint\n"
+                    "open.html?refs=refs.json&focus=rated-power               ← the same, from a Lens reference set")
+    peek_snippet = ('<script type="module" src="source-highlighter/peek.js" data-refs="refs.json" data-static></script>\n'
+                    '…rated at <span data-ref="rated-power">349.2 W</span>')
+    lens_snippet = "lens.html?refs=refs.json#ref=rated-power        # static, from the vendored folder\nuv run source-highlighter view refs.json         # or served, with live statuses"
+    module_snippet = ('import { highlight } from "./source-highlighter/source-highlighter.js";\n'
+                      'const marks = highlight(el, {source: "datasheet.pdf", locations, style: "box"});\n'
+                      'el.addEventListener("highlight-click", (e) => select(e.detail.id));')
+    power, model = lrs_boxes()
+    def short(box) -> str:
+        return f"PageBox({box.page}, {box.x}, {box.y}, {box.w}, {box.h})"
+
+    show_snippet = (f'marked = Source.from_file("lrs-350.pdf").highlight([{short(power)}, {short(model)}])\n'
+                    'marked.show("box")            # opens it in your browser; .save("lrs.png", "box") writes it')
+
+    def card(name: str, kind: str, media: str, get: str, snippet: str, language: str, more: str, wide: bool = False) -> str:
+        return (f'<figure class="vcard{" wide" if wide else ""}">{media}<figcaption class="body">'
+                f'<h3><code>{name}</code><span class="kind">{kind}</span></h3><p class="get">{get}</p>'
+                f'{code_block(snippet, language)}<p class="more">{more}</p></figcaption></figure>')
+
+    open_card = card(
+        "open.html", "page · live below",
+        f'<iframe src="{html.escape(open_url)}" title="open.html, live: LRS-350 rated power with the other values faint" loading="lazy"></iframe>',
+        "One stored source opened at the cited value, from a plain link — no server, no build. The cited mark is bold; "
+        "every other value cited on the same file is drawn faint, with an <b>N other marks</b> checkbox to hide them. "
+        "This frame is the real page, vendored into this site.",
+        open_snippet, "plaintext",
+        f'<a href="{html.escape(open_url)}">Open it full page ↗</a><a href="{html.escape(refs_url)}">Same view via refs=&amp;focus= ↗</a>'
+        f'<a href="{CONTRACT7}">CONTRACT §7</a>', wide=True)
+    lens_card = card(
+        "Lens", "page · live below",
+        f'<iframe src="{html.escape(lens_url)}" title="Lens, live: a reference set, one per page" loading="lazy"></iframe>',
+        "A whole reference set, one reference per page: its stored copy marked, ‹ › and ← → through the set, the status, "
+        "both links, and a folding Details panel. Runs from the same static folder.",
+        lens_snippet, "bash",
+        f'<a href="{html.escape(lens_url)}">Open it full page ↗</a><a href="{GITHUB}#view-a-reference-set">README: View a reference set</a>'
+        f'<a href="{CONTRACT7}">CONTRACT §7</a>', wide=True)
+    peek_card = card(
+        "peek.js", "one script tag · live here",
+        '<a href="lib/peek-demo.html"><img src="media/viewers/peek.jpg" alt="Peek: hovering 349.2 W on a plain page shows a crop of the LRS-350 datasheet at that value" width="900" height="440" loading="lazy"></a>',
+        'Hover a value in <i>any</i> page for a crop of the source at its mark; click to pin a movable panel. This page '
+        'loads it — try it: <span id="peek-demo">the LRS-350-36 is rated at <span data-ref="rated-power">349.2 W</span> '
+        '(<span data-ref="efficiency">88.5 %</span> efficient); the AK80-9 at <span data-ref="ak80-rated-torque">9 N·m</span>.</span>',
+        peek_snippet, "xml",
+        f'<a href="lib/peek-demo.html">Open the demo page ↗</a><a href="{GITHUB}#view-a-reference-set">README</a><a href="{CONTRACT7}">CONTRACT §7</a>')
+    module_card = card(
+        "source-highlighter.js", "ES module",
+        '<a href="#gallery"><img src="media/hero-poster.jpg" alt="The module boxing cells of the GIM4305-10 spec table, live in a page" width="1280" height="720" loading="lazy"></a>',
+        "The drawing engine every viewer here uses, as one framework-free file: put it in your own app, own the clicks "
+        "(<code>highlight-click</code>), drive it with <code>update()</code> and <code>focus()</code>. Every card in the "
+        "<a href=\"#gallery\">Gallery</a> below is this module, live.",
+        module_snippet, "javascript",
+        f'<a href="#gallery">Live gallery ↓</a><a href="{GITHUB}#drop-it-into-an-app">README: Drop it into an app</a>'
+        f'<a href="{GITHUB}/blob/main/CONTRACT.md#4-out">CONTRACT §4</a>')
+    show_card = card(
+        ".show()", "Python",
+        '<img src="media/viewers/show.jpg" alt="The page .show() writes: the LRS-350 page with two boxed values" width="1280" height="760" loading="lazy">',
+        "From Python or a notebook: draws the marks and opens the page in your browser (never over your window), or inline "
+        "in Jupyter. <code>.save(path, style)</code> writes the PNG / marked PDF instead.",
+        show_snippet, "python",
+        f'<a href="#api">The API ↓</a><a href="{GITHUB}/blob/main/docs/peps/0001-the-source-type.md">PEP 0001</a>')
+    return f"""<section id="viewers"><h2>Standard viewers — they ship with it</h2>
+<p class="sub">You don't have to build a viewer. These come in the package, ready to drop into any site or app: copy them in
+with one command (shadcn-style — the files land in your repo, pinned by commit and sha256 in <code>VENDOR.json</code>), or link
+to them. What is <em>not</em> here is a whole document <em>app</em> — a library, search, editing — which you would build
+around these.</p>
+<ul class="ships"><li>open.html</li><li>Lens</li><li>Peek</li><li>ES module</li><li>.show()</li></ul>
+{code_block(VENDOR_COMMAND, "bash")}
+{open_card}
+{lens_card}
+<div class="vgrid">{peek_card}{module_card}{show_card}</div>
+<script type="module" src="lib/sh/peek.js" data-refs="lib/refs.json" data-static></script>
+</section>"""
+
+
 def build_page(api: dict[str, str], cards: list[dict], hero: bool) -> str:
     source_fields = [
         ("origin", "str", "where it came from: a URL, or a file's absolute path"),
@@ -524,6 +725,7 @@ def build_page(api: dict[str, str], cards: list[dict], hero: bool) -> str:
 <img src="media/hero.gif" alt="The highlighter marking four cells of the GIM4305-10 spec table" width="640" height="360"></video>"""
         if hero else ""
     )
+    viewers_section = build_viewers_section()
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Source Highlighter</title>
@@ -604,6 +806,23 @@ td.num, th.num {{ text-align:right; font-variant-numeric:tabular-nums; }}
 .card h3 {{ margin:0 0 4px; }}
 .card p {{ margin:0 0 10px; color:var(--muted); font-size:14.5px; }}
 .card pre {{ font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; }}
+.vgrid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:22px; margin-top:22px; }}
+.vcard {{ margin:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }}
+.vcard.wide {{ margin-top:22px; }}
+.vcard iframe {{ display:block; width:100%; height:560px; border:0; border-bottom:1px solid var(--line); background:#e9e7e1; }}
+.vcard > img, .vcard > a > img {{ display:block; width:100%; height:auto; border-bottom:1px solid var(--line); }}
+.vcard .body {{ padding:14px 16px 16px; display:grid; gap:8px; align-content:start; }}
+.vcard h3 {{ margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; }}
+.vcard h3 .kind {{ font:600 11.5px system-ui; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }}
+.vcard p {{ margin:0; font-size:14.5px; }}
+.vcard p.get {{ color:var(--muted); }}
+.vcard pre {{ font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; }}
+.vcard .more {{ font-size:14px; display:flex; flex-wrap:wrap; gap:6px 16px; }}
+.vcard .more a {{ color:var(--ink); font-weight:600; }}
+.ships {{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; padding:0; list-style:none; }}
+.ships li {{ font:600 13px system-ui; padding:3px 10px; border-radius:99px; background:color-mix(in srgb, var(--hl) 55%, transparent); color:#1c1d21; }}
+#peek-demo {{ background:var(--out-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:15px/1.7 Georgia,serif; }}
+@media (max-width:760px) {{ .vcard iframe {{ height:440px; }} }}
 footer {{ margin-top:72px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:18px; }}
 code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em; }}
 </style></head>
@@ -613,13 +832,16 @@ code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em
 <p class="contract"><mark>source + locations + style in → the source, highlighted, out.</mark></p>
 <p class="lede">Give it a PDF, a web page, a markdown note or an image, say where (a quote, a span, a table cell, a box on a
 page) and how (highlight, box, underline, spotlight, blackout). You get the source back with those places marked — as a
-picture, a marked PDF, or live in a browser. It never decides <em>what</em> to mark; that's the caller's job.</p>
-<p class="links"><a href="{GITHUB}">GitHub</a><a href="{GITHUB}/blob/main/docs/peps/0001-the-source-type.md">PEP 0001: the Source type</a><a href="{GITHUB}/blob/main/CONTRACT.md">CONTRACT</a><a href="#gallery">Live gallery</a><a href="#tests">Tests</a></p>
+picture, a marked PDF, or live in a browser — through <a href="#viewers">standard viewers that ship with it</a>, ready to drop
+into any site. It never decides <em>what</em> to mark; that's the caller's job.</p>
+<p class="links"><a href="{GITHUB}">GitHub</a><a href="{GITHUB}/blob/main/docs/peps/0001-the-source-type.md">PEP 0001: the Source type</a><a href="{GITHUB}/blob/main/CONTRACT.md">CONTRACT</a><a href="#viewers">Standard viewers</a><a href="#gallery">Live gallery</a><a href="#tests">Tests</a></p>
 </header>
 
 <div class="hero">{hero_media}
 <p>Recorded from the real ES module in headless Chromium, on SteadyWin's GIM4305-10 page saved by <code>markdownify capture</code>
 ({GIM_URL}). Each step's Python is in the bar; the cells are found by their place in the table, not by their text.</p></div>
+
+{viewers_section}
 
 <section id="api"><h2>The API</h2>
 <p class="sub">One type in the middle. Make a <code>Source</code> however you like; every way gives the same thing.
@@ -660,16 +882,6 @@ highlighter (the quote find, markdownify's index); the selectors carry its answe
 <div class="pair">{code_block(API_SNIPPETS['unresolved'])}{output_block(api['unresolved'])}</div>
 </section>
 
-<section id="viewers"><h2>Standalone viewers</h2>
-<p class="sub">Yes, you can just look at a highlighted source with nothing built. Three bare pages ship in <code>viewer/</code>,
-and <code>.show()</code> writes one more from Python. They are deliberately minimal: a full viewer app (library, search,
-editing) is <a href="{GITHUB}#scope">out of scope</a>; build one around the ES module below, or vendor these pages.</p>
-<div class="scroll"><table><tr><th>page</th><th>what it does</th><th>open it</th></tr>
-<tr><td><code>open.html</code></td><td>one source at one cited spot, from a plain URL (CONTRACT §7)</td><td><code>viewer/open.html?src=…&amp;where=…</code></td></tr>
-<tr><td>Lens</td><td>a whole reference set, one per page, with statuses and details</td><td><code>uv run source-highlighter view refs.json</code></td></tr>
-<tr><td>Peek</td><td>hover a value in any page for a crop of the source at its mark</td><td>one <code>&lt;script src=".../peek.js"&gt;</code> tag</td></tr>
-</table></div>
-</section>
 
 <section id="gallery"><h2>Gallery</h2>
 <p class="sub">Every card is the drop-in viewer itself — <code>js/source-highlighter.js</code>, live in this page. Switch the style and
@@ -738,11 +950,12 @@ def main() -> None:
         if not args.no_hero:
             record_hero(Source.from_bundle(work / "steadywin-gim4305"), scratch)
             hero = True
-    for stale in MEDIA.glob("gallery-*.jpg"):  # the gallery was pictures until 2026-11-17; it is live now
-        stale.unlink()
-    (SITE / "index.html").write_text(build_page(api, cards, hero), encoding="utf-8")
-    (SITE / ".nojekyll").write_text("", encoding="utf-8")
-    sizes = {path.name: path.stat().st_size for path in sorted(MEDIA.iterdir())}
+        for stale in MEDIA.glob("gallery-*.jpg"):  # the gallery was pictures until 2026-11-17; it is live now
+            stale.unlink()
+        (SITE / "index.html").write_text(build_page(api, cards, hero), encoding="utf-8")
+        (SITE / ".nojekyll").write_text("", encoding="utf-8")
+        shoot_viewers(scratch)  # after the page: Peek is pictured running on it
+    sizes = {str(path.relative_to(MEDIA)): path.stat().st_size for path in sorted(MEDIA.rglob("*")) if path.is_file()}
     print(json.dumps({"site": str(SITE), "media_bytes": sizes, "total_bytes": sum(sizes.values())}, indent=1))
 
 

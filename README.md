@@ -11,36 +11,77 @@ One job: **source + locations + style in → the source, highlighted, out.** The
 | HTML | PNG of the page laid out by headless Chromium, or of its visual twin (`--twin`) | sandboxed `<iframe srcdoc>`; CSS Custom Highlight API |
 | Text / markdown | raw: PNG, or a self-contained `.html` page; rendered (`--markdown rendered`): PNG of the note as Obsidian draws it | raw: `<pre>`; rendered (`{kind: "markdown"}`): Zach's like-obsidian viewer; CSS Custom Highlight API |
 
-**Landing page, with the API and a gallery: <https://zacharyyamaoka.github.io/source-highlighter/>**
+**Landing page, with the standard viewers running live, the API and a gallery: <https://zacharyyamaoka.github.io/source-highlighter/>**
+
+## Standard viewers — they ship with it
+
+<!-- WHY (Zach, 2026-12-10): "we had the gallery, but I thought the standard viewers were out of scope, when they were
+not!" These ship, are tested, and are meant to be dropped into other sites; say so first, with pictures. -->
+You don't have to build a viewer. Five ready-made ones come in this package; see them running live on the
+[landing page](https://zacharyyamaoka.github.io/source-highlighter/#viewers). Drop the pages into any site or app
+with one command, shadcn-style: the files are copied into your repo, pinned by commit and sha256 in `VENDOR.json`:
+
+```bash
+python3 /home/bam/source-highlighter/scripts/vendor.py --ref main --into /path/to/app/static/source-highlighter
+```
+
+| Viewer | For | Use it |
+|---|---|---|
+| **`open.html`** | one stored source opened at the cited value, from a plain link; no server | `open.html?src=…&where=…` ([§7](CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24)) |
+| **Lens** (`lens.html`) | a whole reference set, one reference per page, with statuses and details | `lens.html?refs=refs.json#ref=<id>`, or `uv run source-highlighter view refs.json` |
+| **Peek** (`peek.js`) | hover a value in *any* page for a crop of the source at its mark; click to pin | one `<script type="module" src=".../peek.js" data-refs="refs.json">` tag |
+| **ES module** (`source-highlighter.js`) | the drawing engine all of them use, for your own app | `highlight(el, {source, locations, style})` ([Drop it into an app](#drop-it-into-an-app)) |
+| **`.show()`** | look at it from Python or a notebook | `Source.from_file(…).highlight(…).show("box")` |
+
+**`open.html`**: the cited value bold, every other value cited on the same file faint, with an "N other marks"
+checkbox to hide them. Two ways to pass the others: `&also=<label>|<place>` (repeatable) beside `src`/`where`, or
+`refs=<refs.json>&focus=<id>` to take them from a Lens reference set ([§7](CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24)).
+
+```text
+open.html?src=sources/lrs-350.pdf&where=page%3D2%26text%3D349.2W&label=Rated%20power&also=Model%7Cpage%3D2%26text%3DLRS-350-36
+open.html?refs=refs.json&focus=rated-power
+```
+
+![open.html: the LRS-350-36 rated power boxed, four other values on the same PDF faint, and the "4 other marks" checkbox](site/media/viewers/open-also.jpg)
+
+**Lens**: one reference per page, ‹ › through the set, status, live and stored links, Details panel.
+
+![Lens on a six-reference set, rated power spotlit on the LRS-350 datasheet](site/media/viewers/lens.jpg)
+
+**Peek**: the host page is left alone except a dotted underline; hover shows the crop, click pins a panel.
+
+```html
+<script type="module" src="source-highlighter/peek.js" data-refs="refs.json" data-static></script>
+…rated at <span data-ref="rated-power">349.2 W</span>
+```
+
+![Peek: hovering 349.2 W on a plain page shows a crop of the datasheet at that value](site/media/viewers/peek.jpg)
+
+**`.show()`**: draws the marks and opens the page in your browser (never over your window), or inline in Jupyter.
+
+![The page .show() writes: two boxed values on the LRS-350 datasheet](site/media/viewers/show.jpg)
+
+These are deliberately plain. Details: [Open a source at a Location](#open-a-source-at-a-location-from-a-plain-url-contract-7),
+[View a reference set](#view-a-reference-set).
 
 ## Scope
 
 **In scope:**
+- **The standard viewers above** (`open.html`, Lens, Peek), the ES module and `.show()`, ready to drop into any site,
+  shadcn-style via `scripts/vendor.py`.
 - Anchoring a Location on a source: exactly those characters or that box, or a refusal that says why.
 - Painting it in one of the five styles.
 - Two output forms: static (PNG / marked PDF / HTML page) and live (the ES module).
-- Three bare standalone viewers, for looking without building anything (see [Standalone viewers](#standalone-viewers)).
 
 **Out of scope, and where to look instead:**
 - **Deciding *what* to mark.** The caller does that: [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) or [markdownify](https://github.com/zacharyyamaoka/markdownify).
 - **Capturing and storing sources.** Use `markdownify capture`; `Source.capture()` only calls it.
-- **A document viewer app**, with a library, search, navigation and so on. This package is the plumbing that goes inside one. Build your own around the ES module, the way [robotparts.dev](https://robotparts.dev)'s datasheet pages and the blackbox_agent dashboard's Sources do (see [Used by](#used-by)).
+- **A full document-management *app*** around the viewers: a library of sources, search across them, editing. The
+  viewers ship here; the app that lists and manages sources is yours, built around them the way
+  [robotparts.dev](https://robotparts.dev)'s datasheet pages and the blackbox_agent dashboard's Sources do (see [Used by](#used-by)).
 - **Turning "this value" into a Location.** That is the describing step below this package (CONTRACT §2).
 
 Built on ↓ · Used by ↓: together they place this package in the dependency graph.
-
-## Standalone viewers
-
-Yes, you can just look at a highlighted source, no app needed. Three bare pages ship in `viewer/`:
-
-| Page | What it does | Open it |
-|---|---|---|
-| `open.html` | one source at one cited spot, from a plain URL (§7) | `viewer/open.html?src=…&where=…` |
-| **Lens** | a whole reference set, one per page, with statuses and details | `uv run source-highlighter view refs.json` |
-| **Peek** | hover a value in any page to see a crop of the source at its mark | one `<script src=".../peek.js">` tag |
-
-And from Python, `.show()` writes a page with the drawing and opens it. They are deliberately minimal: a full viewer
-app (library, search, editing) is out of [scope](#scope); build it around the ES module or vendor these pages.
 
 ## The `Source` API (PEP 0001)
 
@@ -280,7 +321,7 @@ Everything here is off the shelf except what's listed under *Built here*.
 - The five styles as one measured rule across both forms.
 - Refusing an ambiguous anchor instead of guessing.
 - The `Source` type ([source_msgs](packages/source_msgs), stdlib only, PEP 0001).
-- `open.html`.
+- `open.html`, Lens and Peek.
 
 PyMuPDF (AGPL) is deliberately not used. rough-notation (MIT) would give box/underline a hand-drawn look; v0
 draws plain rectangles so the two forms can be measured against each other.

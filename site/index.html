@@ -78,6 +78,23 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 .card h3 { margin:0 0 4px; }
 .card p { margin:0 0 10px; color:var(--muted); font-size:14.5px; }
 .card pre { font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.vgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:22px; margin-top:22px; }
+.vcard { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+.vcard.wide { margin-top:22px; }
+.vcard iframe { display:block; width:100%; height:560px; border:0; border-bottom:1px solid var(--line); background:#e9e7e1; }
+.vcard > img, .vcard > a > img { display:block; width:100%; height:auto; border-bottom:1px solid var(--line); }
+.vcard .body { padding:14px 16px 16px; display:grid; gap:8px; align-content:start; }
+.vcard h3 { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; }
+.vcard h3 .kind { font:600 11.5px system-ui; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.vcard p { margin:0; font-size:14.5px; }
+.vcard p.get { color:var(--muted); }
+.vcard pre { font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.vcard .more { font-size:14px; display:flex; flex-wrap:wrap; gap:6px 16px; }
+.vcard .more a { color:var(--ink); font-weight:600; }
+.ships { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; padding:0; list-style:none; }
+.ships li { font:600 13px system-ui; padding:3px 10px; border-radius:99px; background:color-mix(in srgb, var(--hl) 55%, transparent); color:#1c1d21; }
+#peek-demo { background:var(--out-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:15px/1.7 Georgia,serif; }
+@media (max-width:760px) { .vcard iframe { height:440px; } }
 footer { margin-top:72px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:18px; }
 code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em; }
 </style></head>
@@ -87,8 +104,9 @@ code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em;
 <p class="contract"><mark>source + locations + style in → the source, highlighted, out.</mark></p>
 <p class="lede">Give it a PDF, a web page, a markdown note or an image, say where (a quote, a span, a table cell, a box on a
 page) and how (highlight, box, underline, spotlight, blackout). You get the source back with those places marked — as a
-picture, a marked PDF, or live in a browser. It never decides <em>what</em> to mark; that's the caller's job.</p>
-<p class="links"><a href="https://github.com/zacharyyamaoka/source-highlighter">GitHub</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/docs/peps/0001-the-source-type.md">PEP 0001: the Source type</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/CONTRACT.md">CONTRACT</a><a href="#gallery">Live gallery</a><a href="#tests">Tests</a></p>
+picture, a marked PDF, or live in a browser — through <a href="#viewers">standard viewers that ship with it</a>, ready to drop
+into any site. It never decides <em>what</em> to mark; that's the caller's job.</p>
+<p class="links"><a href="https://github.com/zacharyyamaoka/source-highlighter">GitHub</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/docs/peps/0001-the-source-type.md">PEP 0001: the Source type</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/CONTRACT.md">CONTRACT</a><a href="#viewers">Standard viewers</a><a href="#gallery">Live gallery</a><a href="#tests">Tests</a></p>
 </header>
 
 <div class="hero"><video autoplay muted loop playsinline controls poster="media/hero-poster.jpg" width="1280" height="720">
@@ -96,6 +114,26 @@ picture, a marked PDF, or live in a browser. It never decides <em>what</em> to m
 <img src="media/hero.gif" alt="The highlighter marking four cells of the GIM4305-10 spec table" width="640" height="360"></video>
 <p>Recorded from the real ES module in headless Chromium, on SteadyWin's GIM4305-10 page saved by <code>markdownify capture</code>
 (https://www.steadywin.cn/en/h-pd-9.html). Each step's Python is in the bar; the cells are found by their place in the table, not by their text.</p></div>
+
+<section id="viewers"><h2>Standard viewers — they ship with it</h2>
+<p class="sub">You don't have to build a viewer. These come in the package, ready to drop into any site or app: copy them in
+with one command (shadcn-style — the files land in your repo, pinned by commit and sha256 in <code>VENDOR.json</code>), or link
+to them. What is <em>not</em> here is a whole document <em>app</em> — a library, search, editing — which you would build
+around these.</p>
+<ul class="ships"><li>open.html</li><li>Lens</li><li>Peek</li><li>ES module</li><li>.show()</li></ul>
+<pre class="code"><code class="language-bash">python3 scripts/vendor.py --ref main --into your-app/static/source-highlighter</code></pre>
+<figure class="vcard wide"><iframe src="lib/sh/open.html?src=..%2Fstored%2Flrs-350.pdf&amp;where=page%3D2%26text%3D349.2W&amp;label=Rated+power+%E2%80%94+LRS-350-36&amp;url=https%3A%2F%2Fwww.meanwell.com%2FLRS-350-SPEC.PDF&amp;also=Model%7Cpage%3D2%26text%3DLRS-350-36&amp;also=Current+range%7Cpage%3D2%26text%3D0%2520~%25209.7A&amp;also=Spec+heading%7Cpage%3D2%26text%3DSPECIFICATION&amp;also=Derating+curve%7Cpage%3D3%26text%3DDerating%2520Curve" title="open.html, live: LRS-350 rated power with the other values faint" loading="lazy"></iframe><figcaption class="body"><h3><code>open.html</code><span class="kind">page · live below</span></h3><p class="get">One stored source opened at the cited value, from a plain link — no server, no build. The cited mark is bold; every other value cited on the same file is drawn faint, with an <b>N other marks</b> checkbox to hide them. This frame is the real page, vendored into this site.</p><pre class="code"><code class="language-plaintext">open.html?src=sources/lrs-350.pdf&amp;where=page%3D2%26text%3D349.2W&amp;label=Rated%20power
+         &amp;also=Model%7Cpage%3D2%26text%3DLRS-350-36          ← other values on this source, faint
+open.html?refs=refs.json&amp;focus=rated-power               ← the same, from a Lens reference set</code></pre><p class="more"><a href="lib/sh/open.html?src=..%2Fstored%2Flrs-350.pdf&amp;where=page%3D2%26text%3D349.2W&amp;label=Rated+power+%E2%80%94+LRS-350-36&amp;url=https%3A%2F%2Fwww.meanwell.com%2FLRS-350-SPEC.PDF&amp;also=Model%7Cpage%3D2%26text%3DLRS-350-36&amp;also=Current+range%7Cpage%3D2%26text%3D0%2520~%25209.7A&amp;also=Spec+heading%7Cpage%3D2%26text%3DSPECIFICATION&amp;also=Derating+curve%7Cpage%3D3%26text%3DDerating%2520Curve">Open it full page ↗</a><a href="lib/sh/open.html?refs=../refs.json&amp;focus=rated-power">Same view via refs=&amp;focus= ↗</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24">CONTRACT §7</a></p></figcaption></figure>
+<figure class="vcard wide"><iframe src="lib/sh/lens.html?refs=../refs.json#ref=rated-power" title="Lens, live: a reference set, one per page" loading="lazy"></iframe><figcaption class="body"><h3><code>Lens</code><span class="kind">page · live below</span></h3><p class="get">A whole reference set, one reference per page: its stored copy marked, ‹ › and ← → through the set, the status, both links, and a folding Details panel. Runs from the same static folder.</p><pre class="code"><code class="language-bash">lens.html?refs=refs.json#ref=rated-power        # static, from the vendored folder
+uv run source-highlighter view refs.json         # or served, with live statuses</code></pre><p class="more"><a href="lib/sh/lens.html?refs=../refs.json#ref=rated-power">Open it full page ↗</a><a href="https://github.com/zacharyyamaoka/source-highlighter#view-a-reference-set">README: View a reference set</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24">CONTRACT §7</a></p></figcaption></figure>
+<div class="vgrid"><figure class="vcard"><a href="lib/peek-demo.html"><img src="media/viewers/peek.jpg" alt="Peek: hovering 349.2 W on a plain page shows a crop of the LRS-350 datasheet at that value" width="900" height="440" loading="lazy"></a><figcaption class="body"><h3><code>peek.js</code><span class="kind">one script tag · live here</span></h3><p class="get">Hover a value in <i>any</i> page for a crop of the source at its mark; click to pin a movable panel. This page loads it — try it: <span id="peek-demo">the LRS-350-36 is rated at <span data-ref="rated-power">349.2 W</span> (<span data-ref="efficiency">88.5 %</span> efficient); the AK80-9 at <span data-ref="ak80-rated-torque">9 N·m</span>.</span></p><pre class="code"><code class="language-xml">&lt;script type=&quot;module&quot; src=&quot;source-highlighter/peek.js&quot; data-refs=&quot;refs.json&quot; data-static&gt;&lt;/script&gt;
+…rated at &lt;span data-ref=&quot;rated-power&quot;&gt;349.2 W&lt;/span&gt;</code></pre><p class="more"><a href="lib/peek-demo.html">Open the demo page ↗</a><a href="https://github.com/zacharyyamaoka/source-highlighter#view-a-reference-set">README</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/CONTRACT.md#7-open-a-source-at-a-location-with-no-server-added-2026-11-24">CONTRACT §7</a></p></figcaption></figure><figure class="vcard"><a href="#gallery"><img src="media/hero-poster.jpg" alt="The module boxing cells of the GIM4305-10 spec table, live in a page" width="1280" height="720" loading="lazy"></a><figcaption class="body"><h3><code>source-highlighter.js</code><span class="kind">ES module</span></h3><p class="get">The drawing engine every viewer here uses, as one framework-free file: put it in your own app, own the clicks (<code>highlight-click</code>), drive it with <code>update()</code> and <code>focus()</code>. Every card in the <a href="#gallery">Gallery</a> below is this module, live.</p><pre class="code"><code class="language-javascript">import { highlight } from &quot;./source-highlighter/source-highlighter.js&quot;;
+const marks = highlight(el, {source: &quot;datasheet.pdf&quot;, locations, style: &quot;box&quot;});
+el.addEventListener(&quot;highlight-click&quot;, (e) =&gt; select(e.detail.id));</code></pre><p class="more"><a href="#gallery">Live gallery ↓</a><a href="https://github.com/zacharyyamaoka/source-highlighter#drop-it-into-an-app">README: Drop it into an app</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/CONTRACT.md#4-out">CONTRACT §4</a></p></figcaption></figure><figure class="vcard"><img src="media/viewers/show.jpg" alt="The page .show() writes: the LRS-350 page with two boxed values" width="1280" height="760" loading="lazy"><figcaption class="body"><h3><code>.show()</code><span class="kind">Python</span></h3><p class="get">From Python or a notebook: draws the marks and opens the page in your browser (never over your window), or inline in Jupyter. <code>.save(path, style)</code> writes the PNG / marked PDF instead.</p><pre class="code"><code class="language-python">marked = Source.from_file(&quot;lrs-350.pdf&quot;).highlight([PageBox(2, 0.7556, 0.1337, 0.0385, 0.0093), PageBox(2, 0.7547, 0.0705, 0.0618, 0.0093)])
+marked.show(&quot;box&quot;)            # opens it in your browser; .save(&quot;lrs.png&quot;, &quot;box&quot;) writes it</code></pre><p class="more"><a href="#api">The API ↓</a><a href="https://github.com/zacharyyamaoka/source-highlighter/blob/main/docs/peps/0001-the-source-type.md">PEP 0001</a></p></figcaption></figure></div>
+<script type="module" src="lib/sh/peek.js" data-refs="lib/refs.json" data-static></script>
+</section>
 
 <section id="api"><h2>The API</h2>
 <p class="sub">One type in the middle. Make a <code>Source</code> however you like; every way gives the same thing.
@@ -193,16 +231,6 @@ for entry in result.unresolved:
 table=1&amp;row=3&amp;col=2 → a table cell on a pdf needs its box: markdownify&#x27;s index.json gives every table_cell block a page + box (use a PageBox)</code></pre></div>
 </section>
 
-<section id="viewers"><h2>Standalone viewers</h2>
-<p class="sub">Yes, you can just look at a highlighted source with nothing built. Three bare pages ship in <code>viewer/</code>,
-and <code>.show()</code> writes one more from Python. They are deliberately minimal: a full viewer app (library, search,
-editing) is <a href="https://github.com/zacharyyamaoka/source-highlighter#scope">out of scope</a>; build one around the ES module below, or vendor these pages.</p>
-<div class="scroll"><table><tr><th>page</th><th>what it does</th><th>open it</th></tr>
-<tr><td><code>open.html</code></td><td>one source at one cited spot, from a plain URL (CONTRACT §7)</td><td><code>viewer/open.html?src=…&amp;where=…</code></td></tr>
-<tr><td>Lens</td><td>a whole reference set, one per page, with statuses and details</td><td><code>uv run source-highlighter view refs.json</code></td></tr>
-<tr><td>Peek</td><td>hover a value in any page for a crop of the source at its mark</td><td>one <code>&lt;script src=".../peek.js"&gt;</code> tag</td></tr>
-</table></div>
-</section>
 
 <section id="gallery"><h2>Gallery</h2>
 <p class="sub">Every card is the drop-in viewer itself — <code>js/source-highlighter.js</code>, live in this page. Switch the style and
@@ -271,6 +299,7 @@ import hljs_python from "./lib/hljs/languages/python.min.js"; hljs.registerLangu
 import hljs_javascript from "./lib/hljs/languages/javascript.min.js"; hljs.registerLanguage("javascript", hljs_javascript);
 import hljs_bash from "./lib/hljs/languages/bash.min.js"; hljs.registerLanguage("bash", hljs_bash);
 import hljs_json from "./lib/hljs/languages/json.min.js"; hljs.registerLanguage("json", hljs_json);
+import hljs_xml from "./lib/hljs/languages/xml.min.js"; hljs.registerLanguage("xml", hljs_xml);
 const colour = (code) => { delete code.dataset.highlighted; hljs.highlightElement(code); };
 for (const code of document.querySelectorAll("pre.code code[class*='language-']")) if (code.textContent) colour(code);
 const PDFJS = new URL("./lib/pdfjs/pdf.min.mjs", location.href).href;
