@@ -68,8 +68,8 @@ PROPOSALS = [
     {
         "n": 5, "name": "Contract-first one-pager (Source Highlighter, made standard)",
         "pitch": "Make today's Source Highlighter page the standard, with a fixed section order and one primary button. This fixes pidtuna's two misses: install sits below the fold, and the four hero buttons split attention.",
-        "readme": ["Title", "**X in → Y out** (the contract)", "▶ Landing page", "Install", "API in 3 lines", "Use-case ladder (links)", "CONTRACT · PEPs", "License"],
-        "page": [("hero", "1 Contract line · hero video · Install"), ("code", "2 The API in 3 lines + types table"), ("grid", "3 Use cases: simple → complex"), ("grid", "4 Live gallery, one card per input kind"), ("text", "5 Tests (CI) · 6 Decisions (PEPs) · 7 Not for")],
+        "readme": ["Title", "**X in → Y out** (the contract)", "▶ Landing page", "Install", "API in 3 lines", "Use-case ladder (links)", "Scope: in / out", "Built on (stock parts table)", "Used by (generated)", "CONTRACT · PEPs", "License"],
+        "page": [("hero", "1 Contract line · hero video · Install"), ("code", "2 The API in 3 lines + types table"), ("grid", "3 Use cases: simple → complex"), ("grid", "4 Live gallery, one card per input kind"), ("text", "5 Scope: in / out · 6 Built on (stock parts) · 7 Used by"), ("text", "8 Tests (CI) · 9 Decisions (PEPs)")],
         "files": "examples/NN_*.py, hero recorder, a page config",
         "stock": "Pygments at build time; your page builder becomes one shared library",
         "scores": {"glance": 5, "fresh": 5, "shape": 4, "stock": 2, "cheap": 3, "ladder": 4},
@@ -187,7 +187,21 @@ landing page set as the repo's homepage in the right-hand About column.</div>
 <h2>4 · Five proposals</h2>
 {cards}
 
-<h2>5 · Recommendation</h2>
+<h2>5 · Your three additions (2026-12-10): scope, Built on, Used by</h2>
+<p>These go into the standard, whichever proposal you pick (5's skeleton above now has them). Together, Built on and Used by
+are one edge of a dependency graph, seen from each end, and every package page becomes a node you can click through, like a wiki.</p>
+<div class="scroll"><table><tr><th>section</th><th>what it holds</th><th>source of truth</th><th>prior art</th></tr>
+<tr><td><b>Scope</b>: in / out</td><td>What it does, and what it deliberately leaves to someone else. Source Highlighter's version: it never decides <i>what</i> to mark.</td><td>hand-written, in <code>package.toml</code></td><td>Python PEPs' “Non-goals”; Google design docs' “Goals / Non-goals”; pidtuna's three principles</td></tr>
+<tr><td><b>Built on</b> (stock parts)</td><td>A table with one row per element: what is off-the-shelf (the part, with a link) and what this package builds itself, and why</td><td><code>package.toml</code> <code>[[built_on]]</code>, checked against <code>pyproject.toml</code> / <code>package.json</code></td><td>Your stock-part mapping table; GitHub “Dependencies”; crates.io / npm “Dependencies”</td></tr>
+<tr><td><b>Used by</b></td><td>The projects that use this one, each with a one-line note on what for</td><td><b>generated, never hand-kept</b>: the reverse of every other package's <code>built_on</code>, collected by the hub</td><td>GitHub's “Used by” sidebar; crates.io / npm “Dependents”; libraries.io</td></tr>
+</table></div>
+<ul>
+<li><b>Name:</b> “Used by”, the term GitHub, crates.io and npm already show people. The upstream pair is “Built on”.</li>
+<li><b>Why Used by is generated:</b> a hand-written downstream list goes stale the day a new consumer appears. Each package declares only its own upstream edges, and the hub inverts them. That is the rule you already have in <code>feedback_decentralized_self_description</code>, and robot-sdk.toml's consumes/produces with <code>sdk_graph check</code> already works this way.</li>
+<li><b>The graph view:</b> the hub (robot-sdk, or vibetracks for everything else) draws the whole graph. Each page shows its 1-hop neighbourhood: Built on → <b>this</b> → Used by, all linked.</li>
+</ul>
+
+<h2>6 · Recommendation</h2>
 <div class="rec"><b>5 + 3, delivered by 4</b>: the page has proposal 5's fixed order, its use-case ladder and gallery
 come from proposal 3's numbered <code>examples/</code> files, and proposal 4's <code>apply_template.py --check</code>
 keeps every repo the same shape.
