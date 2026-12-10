@@ -1,4 +1,4 @@
-"""Source Highlighter: source + locations + style in, the source highlighted out (CONTRACT.md).
+"""Source Highlighter: source + locations + style in, the source highlighted out (docs/explanation/contract.md).
 
     from source_highlighter import PageBox, Source, highlight
     highlight(Source.from_file("datasheet.pdf"), PageBox(2, 0.61, 0.40, 0.07, 0.02)).show("box")

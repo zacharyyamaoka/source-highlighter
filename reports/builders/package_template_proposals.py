@@ -1,7 +1,7 @@
 """Build reports/package-template-proposals-2026-12-10.html: prior art for READMEs and landing pages, the
 syntax-highlighting before/after on this repo's site, and 5 proposals for one standard shape for every package.
 
-    uv run python docs/report/package_template_proposals.py --media DIR --out /home/bam/source-highlighter/reports/media/  (inline images: gitignored)
+    uv run python reports/builders/package_template_proposals.py --media DIR --out /home/bam/source-highlighter/reports/media/  (inline images: gitignored)
 
 DIR holds before-api.png (the live site before 711eca3), after-api.png and after-card.png (the rebuilt site).
 """

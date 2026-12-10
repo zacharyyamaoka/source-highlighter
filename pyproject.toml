@@ -47,6 +47,17 @@ dev = [
     "pdfplumber>=0.11.10",
     "pytest>=9.2.0",
 ]
+# WHY pinned majors (package standard, 2026-12-10): every package's site must look the same; bump them in
+# package_template, then `uvx copier update`. mkdocs-gallery 0.10.4 uses ast.Str (gone in Python 3.14): this repo's
+# .python-version is 3.12, so the docs build there; lift the pin note when it ships a fix or the docs move to Zensical.
+docs = [
+    "mkdocs>=1.6,<2",          # 2.0 drops plugins; stay on 1.x until Zensical
+    "mkdocs-material>=9.7,<10",
+    "mkdocstrings[python]>=0.29",
+    "mkdocs-gallery>=0.10",
+    "pillow>=11",              # mkdocs-gallery makes the card thumbnails with it
+    "matplotlib>=3.9",         # the gallery shows drawn pages through its matplotlib scraper
+]
 
 [tool.ruff]
 line-length = 130
