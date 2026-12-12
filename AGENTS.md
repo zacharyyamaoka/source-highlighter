@@ -13,8 +13,8 @@ between packages, so keep it:
   Lens, Peek) stay where they are. WHY not python/ + js/ lanes yet: consumers install
   `git+https://github.com/zacharyyamaoka/source-highlighter` with no subdirectory, and blackbox_agent / robotparts
   vendor viewer/ and js/ by path; moving them is its own step with its consumers.
-- **The showcase is the hand-built landing page** (`site/index.html`, `scripts/build_site.py`), published at
-  /showcase/ beside the MkDocs site (built into build/site). The Pages workflow builds both.
+- **The showcase is the hand-built landing page** (`showcase/index.html`, `scripts/build_site.py`), published at
+  /showcase/ beside the MkDocs site (copied into the docs build by tools/mkdocs_hooks/showcase.py). The standard docs workflow (docs.yml, the template's, byte for byte) builds both.
 - **package.toml holds facts about this package only.** Built on is generated from it; Used by is generated from the
   other packages' built_on (`python3 tools/package_graph.py --write --roots ~`). Never hand-edit either table.
 - **Show, don't tell** (Zach, 2026-12-10: "A picture is worth 1000 words, wherever possible include diagrams,

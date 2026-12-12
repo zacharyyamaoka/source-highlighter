@@ -9,6 +9,14 @@ own standalone thing … so that anything else can use it."
 Because every caller hands it locations, **this contract owns the Location format**. Markdownify's `index.json`
 groundings and the extractor's `values.json` groundings are Locations.
 
+```mermaid
+flowchart LR
+  in(["<b>In</b><br/>a Source (§1)<br/>Locations (§2)<br/>a style (§3)"]) --> pkg["<b>source-highlighter</b><br/>anchors each Location,<br/>paints it once"]
+  pkg --> static(["<b>Static</b> (§4)<br/>PNG · marked PDF · HTML page"])
+  pkg --> live(["<b>Interactive</b> (§4)<br/>ES module over a PDF.js / img / iframe / pre"])
+  pkg -.-> refuses(["<b>Refuses, with the reason</b><br/>an ambiguous quote · a box made on other bytes<br/>a selector the source kind cannot address"])
+```
+
 ## 1. Source
 
 A file: PDF, image (PNG/JPEG/WebP), HTML, or text (markdown / plain). In Python it is the frozen `Source` type
@@ -145,7 +153,7 @@ browser that lets a page read the files beside it. It is the "see it in the raw 
 cells and any other static page link to. WHY (Zach, 2026-11-24): "when I click that I want to basically be taken
 directly not just to the page, but see highlighted the exact text that you got that information from."
 
-```
+```text
 open.html?src=<stored copy>&where=<place>[&where=<place>…][&quote=<the source's words>][&label=<what the value is>]
          [&url=<the original>][&retrieved=<access date>][&sha256=<of the stored copy>]
          [&kind=pdf|image|html|text|markdown][&page=N][&style=<§3 style>][&zoom=fit|N][&pdfjs=<pdf.min.mjs URL>][&embed=1]

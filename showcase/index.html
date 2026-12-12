@@ -394,8 +394,8 @@ fetch("tests.json", {cache: "no-store"}).then((r) => (r.ok ? r.json() : Promise.
     `<h3>The acceptance suite</h3><p class="sub">${esc(run.acceptance_doc)}</p>${acceptance}` +
     `<h3>Every test file</h3><div class="scroll"><table><tr><th>file</th><th class="num">passed</th><th class="num">failed</th><th class="num">skipped</th><th class="num">xfailed</th></tr>${files}</table></div>`;
 }).catch(() => {
-  box.innerHTML = `<p class="sub">No CI run is published with this copy of the page. The Pages workflow ` +
-    `(<code>.github/workflows/pages.yml</code>) runs the suite on every push to main and writes <code>tests.json</code> beside it.</p>`;
+  box.innerHTML = `<p class="sub">No CI run is published with this copy of the page. The docs workflow ` +
+    `(<code>.github/workflows/docs.yml</code>) runs the suite on every push to main; its result is the check on the commit.</p>`;
 });
 </script>
 </body></html>

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from source_highlighter import Source, TableCell
 
-FIXTURES = next(d / "tests/fixtures" for d in (Path.cwd(), *Path.cwd().parents) if (d / "tests/fixtures").is_dir())
+FIXTURES = next(directory / "tests/fixtures" for directory in (Path.cwd(), *Path.cwd().parents) if (directory / "tests/fixtures").is_dir())
 out = Path(tempfile.mkdtemp(prefix="sh-gallery-"))
 
 src = Source.from_file(FIXTURES / "j60-joint.pdf")

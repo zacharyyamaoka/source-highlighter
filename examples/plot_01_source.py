@@ -10,7 +10,7 @@ from pathlib import Path
 
 from source_highlighter import Source
 
-FIXTURES = next(d / "tests/fixtures" for d in (Path.cwd(), *Path.cwd().parents) if (d / "tests/fixtures").is_dir())
+FIXTURES = next(directory / "tests/fixtures" for directory in (Path.cwd(), *Path.cwd().parents) if (directory / "tests/fixtures").is_dir())
 
 link = Source.from_url("https://www.steadywin.cn/en/h-pd-9.html")  # a link: no network yet
 print(link.kind, link.media_type, link.is_saved)

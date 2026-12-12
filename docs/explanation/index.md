@@ -11,6 +11,6 @@ The why behind the package:
 - [Decisions](../peps/index.md) — the forks it took and why.
 - [Built on · Used by](graph.md) — where it sits among the other packages.
 
-The [showcase](/source-highlighter/showcase/) is built by `uv run python scripts/build_site.py --gim DIR` into `site/` (committed);
-the Pages workflow runs the test suite, writes its results into that page (`scripts/ci_tests_json.py`), stages the live
-gallery's files, builds these docs and publishes the page at `/showcase/`.
+The [showcase](/source-highlighter/showcase/) is built by `uv run python scripts/build_site.py --gim DIR` into `showcase/` (committed);
+the docs workflow builds these docs, and `tools/mkdocs_hooks/showcase.py` stages the live gallery's files and publishes
+the page at `/showcase/` beside them.

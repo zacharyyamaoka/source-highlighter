@@ -57,7 +57,8 @@ docs = [
     "mkdocs-gallery>=0.10",
     "pillow>=11",              # mkdocs-gallery makes the card thumbnails with it
     "matplotlib>=3.9",         # the gallery shows drawn pages through its matplotlib scraper
-    "mkdocs-panzoom-plugin>=0.5",
+    "mkdocs-panzoom-plugin>=0.5",  # full screen on diagrams
+    "mkdocs-glightbox>=0.4",   # click an image: lightbox modal with zoom
 ]
 
 [tool.ruff]

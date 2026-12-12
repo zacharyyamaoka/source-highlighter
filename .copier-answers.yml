@@ -1,0 +1,13 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: e08e255
+_src_path: gh:zacharyyamaoka/package_template
+author: Zach Yamaoka
+kind: library
+languages:
+- python
+module: source_highlighter
+name: source-highlighter
+one_line: Source + locations + style in → the source, highlighted, out.
+owner: zacharyyamaoka
+repo: source-highlighter
+summary: ''

@@ -7,6 +7,20 @@ from this package's `package.toml`, *Used by* from every other package that list
 
 --8<-- "README.md:built-on"
 
+**Built here, because no stock part does it:** the five styles as one measured rule across both forms; refusing an
+ambiguous anchor instead of guessing; `open.html`, Lens and Peek. PyMuPDF (AGPL) is deliberately not used.
+rough-notation (MIT) would give box/underline a hand-drawn look; v0 draws plain rectangles so the two forms can be
+measured against each other.
+
 ## Used by
 
 --8<-- "README.md:used-by"
+
+Not yet on the package standard (no `package.toml`), so listed by hand until they are:
+
+| Project | Uses it for |
+|---|---|
+| [robotparts.dev](https://robotparts.dev) | "See it in the source": opens a datasheet at the cited value |
+| [blackbox_agent](https://github.com/zacharyyamaoka/blackbox_agent) dashboards | the Sources panel, which vendors `open.html` to open each reference at its spot |
+| [markdownify](https://github.com/zacharyyamaoka/markdownify) | its round-trip reports; its truth is this package's test oracle |
+| Clank's Markdownify view | the source pane next to the markdown |

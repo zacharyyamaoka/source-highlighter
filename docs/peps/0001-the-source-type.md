@@ -5,10 +5,13 @@ title: "The `Source` type: one thing every source app passes around"
 package: source-highlighter
 status: accepted
 date: 2026-11-16
+decided_by: Zach
 tags: [decision]
 ---
 
 # 0001 · The `Source` type: one thing every source app passes around
+
+## Context
 
 - **Date:** 2026-11-16 · **Status:** accepted and built (`packages/source_msgs`, re-exported by `source_highlighter`); split into its own
   public repo [source_msgs](https://github.com/zacharyyamaoka/source_msgs) on 2026-12-10 (§7).
@@ -24,6 +27,11 @@ tags: [decision]
   CONTRACT §2 Location JSON. `render(path, locations, style, out)`, the CLI, the ES module, `check` and `view` keep
   working as they were; every test that passed before passes now.
 
+## Options
+
+Three places for `Source` to live, scored in §4 against the weighted criteria of §1: **A.** inside `source_highlighter`,
+**B.** a new stdlib-only `source-msgs` distribution, **C.** in `robot_msgs` (or `dataclass-values`). Prior art is in §3.
+
 ## 1. Criteria (weights first)
 
 | # | Criterion | Weight |
@@ -34,6 +42,10 @@ tags: [decision]
 | C4 | **Few verbs, matplotlib-easy:** `capture`, `to_markdown`, `highlight`, `show`/`save`; `show()` never steals focus in tests | 15 |
 | C5 | **Locations are a small union of standard selectors**, each with a compact string, converting where it can | 15 |
 | C6 | **Ships today:** no new public repo (a first public push is Zach's call), one `git revert` undoes it | 10 |
+
+## Decision
+
+Option B (§4), in the five lines of §2 and the API of §5; amended by §9.
 
 ## 2. Decision in five lines
 

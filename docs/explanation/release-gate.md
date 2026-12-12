@@ -1,5 +1,12 @@
 # Release gate
 
+```mermaid
+flowchart LR
+  promise["a promise<br/>(a row of the table below)"] --> test["one test in<br/>tests/test_api.py"]
+  test --> suite["the full suite<br/>real fixtures · no internet · headless"]
+  suite --> gate(["release gate: green suite<br/>before a tag (v0.2)"])
+```
+
 <!-- Moved from the README's ## Release gate (2026-12-10, package standard). -->
 Every promise above is one test in [`tests/test_api.py`](https://github.com/zacharyyamaoka/source-highlighter/blob/main/tests/test_api.py) (21 tests), on real fixtures, no internet,
 headless only. Full suite: **281 passed** (twice, 2026-12-10, tag `v0.2`).

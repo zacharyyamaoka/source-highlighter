@@ -5,7 +5,7 @@
 WHY generated, not hand-made (Zach, 2026-12-10: "A picture is worth 1000 words … where ever possible include
 diagrams, videos, images"; AGENTS.md "Show, don't tell": every picture shows the REAL thing): each image is this
 package's own output on a committed fixture, so re-running this script after a drawing change refreshes the docs.
-The hero video is recorded separately (scripts/build_site.py) and copied into docs/assets/ from site/media/.
+The hero video is recorded separately (scripts/build_site.py) and copied into docs/assets/ from showcase/media/.
 """
 
 from __future__ import annotations

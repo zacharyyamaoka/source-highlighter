@@ -1,10 +1,10 @@
-"""Build the GitHub Pages landing page into site/: the hero video, the API section, the live gallery and the tests.
+"""Build the GitHub Pages landing page into showcase/: the hero video, the API section, the live gallery and the tests.
 
     uv run python scripts/build_site.py --gim DIR [--no-hero]
-    uv run python scripts/build_site.py --stage        # only site/lib/ (what CI does before deploying)
+    uv run python scripts/build_site.py --stage        # only showcase/lib/ (what CI does before deploying)
 
 The gallery is the drop-in viewer itself, running in the page on the repo's fixtures (staged into the gitignored
-site/lib/). The tests section reads site/tests.json, which only the Pages workflow writes, from the CI run's JUnit XML
+showcase/lib/). The tests section reads showcase/tests.json, which only the Pages workflow writes, from the CI run's JUnit XML
 (scripts/ci_tests_json.py); a local build shows "no CI run".
 
 Every picture and every printed output on the page comes from running the code shown beside it, here, against
@@ -37,7 +37,7 @@ import source_highlighter
 from source_highlighter import PageBox, Source, TableCell, TextQuote
 
 REPO = Path(__file__).resolve().parents[1]
-SITE = REPO / "site"
+SITE = REPO / "showcase"
 MEDIA = SITE / "media"
 GITHUB = "https://github.com/zacharyyamaoka/source-highlighter"
 # WHY relative (package standard, 2026-12-10): this page is published at /showcase/ beside the MkDocs docs, which
@@ -192,7 +192,7 @@ LIB = SITE / "lib"  # staged, not committed: the module, its vendored parts, PDF
 
 
 def stage_live_assets() -> None:
-    """Copy what the live gallery loads into site/lib/ (gitignored; the Pages workflow stages it from the checkout)."""
+    """Copy what the live gallery loads into showcase/lib/ (gitignored; the Pages workflow stages it from the checkout)."""
     if LIB.exists():
         shutil.rmtree(LIB)
     (LIB / "fixtures").mkdir(parents=True)
@@ -290,7 +290,7 @@ VIEWERS_MEDIA = MEDIA / "viewers"  # committed: the README shows these too
 
 
 def shoot_viewers(scratch: Path) -> None:
-    """Screenshot each shipped viewer running on the staged set (and `.show()`'s page) into site/media/viewers/."""
+    """Screenshot each shipped viewer running on the staged set (and `.show()`'s page) into showcase/media/viewers/."""
     from playwright.sync_api import sync_playwright
 
     VIEWERS_MEDIA.mkdir(parents=True, exist_ok=True)
@@ -529,8 +529,8 @@ fetch("tests.json", {cache: "no-store"}).then((r) => (r.ok ? r.json() : Promise.
     `<h3>The acceptance suite</h3><p class="sub">${esc(run.acceptance_doc)}</p>${acceptance}` +
     `<h3>Every test file</h3><div class="scroll"><table><tr><th>file</th><th class="num">passed</th><th class="num">failed</th><th class="num">skipped</th><th class="num">xfailed</th></tr>${files}</table></div>`;
 }).catch(() => {
-  box.innerHTML = `<p class="sub">No CI run is published with this copy of the page. The Pages workflow ` +
-    `(<code>.github/workflows/pages.yml</code>) runs the suite on every push to main and writes <code>tests.json</code> beside it.</p>`;
+  box.innerHTML = `<p class="sub">No CI run is published with this copy of the page. The docs workflow ` +
+    `(<code>.github/workflows/docs.yml</code>) runs the suite on every push to main; its result is the check on the commit.</p>`;
 });
 """
 
@@ -925,7 +925,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--gim", help=f"a folder written by `markdownify capture {GIM_URL} --keep html,snapshot --out DIR`")
     parser.add_argument("--no-hero", action="store_true", help="skip recording the hero video (keeps the old one)")
-    parser.add_argument("--stage", action="store_true", help="only copy what the live gallery loads into site/lib/ (CI)")
+    parser.add_argument("--stage", action="store_true", help="only copy what the live gallery loads into showcase/lib/ (CI)")
     args = parser.parse_args()
     stage_live_assets()
     if args.stage:

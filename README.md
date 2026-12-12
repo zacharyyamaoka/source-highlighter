@@ -1,51 +1,27 @@
 # source-highlighter
 
-<!-- WHY this README is light (Zach, 2026-12-10, package standard): it is the repo's map of content — what it is, how
-to start, where everything else lives. Its links go to the published docs pages, so they work on GitHub and on the
-docs home alike. The depth lives in docs/; the docs home includes the marked sections below verbatim
-(pymdownx.snippets), so they are written once. Headings are the package standard: keep them. -->
+<!-- WHY a card (Zach, 2026-12-11: "really slim it down... most of the stuff should be in the documentation"; picked
+proposal "A · Card"): the README is the cover page — hero, what it is, quick start, built on, used by. Everything else
+(scope, docs map, decisions) lives in docs/. The hero is the first gallery example's first figure,
+copied to docs/assets/hero.png on every docs build (tools/mkdocs_hooks/hero.py). The docs home includes the marked
+sections verbatim (pymdownx.snippets), so they are written once. Headings are the package standard: keep them. -->
+
+![source-highlighter: the first gallery example's result](docs/assets/hero.png)
 
 <!-- --8<-- [start:overview] -->
 **Source + locations + style in → the source, highlighted, out.**
 
-Five styles: `highlight` (yellow highlighter), `box` (circling words), `underline`, `spotlight` (everything else
-dimmed), `blackout` (blackout poetry). Two forms: static (a PNG, a vector-marked PDF or an HTML page, from Python or
-the CLI) and live (an ES module that draws over the source in a page).
-
-| Source | Static (Python / CLI) | Interactive (ES module) |
-|---|---|---|
-| PDF | PNG per marked page, or a vector-marked PDF (pypdfium2) | PDF.js canvas + overlay |
-| Image | image of the same size (Pillow) | `<img>` + overlay |
-| HTML | PNG of the page laid out by headless Chromium, or of its visual twin (`--twin`) | sandboxed `<iframe srcdoc>`; CSS Custom Highlight API |
-| Text / markdown | raw: PNG or a self-contained `.html`; rendered (`--markdown rendered`): PNG of the note as Obsidian draws it | raw: `<pre>`; rendered (`{kind: "markdown"}`): Zach's like-obsidian viewer |
-
-<!-- WHY (Zach, 2026-12-10): "we had the gallery, but I thought the standard viewers were out of scope, when they were
-not!" The viewers ship, are tested and are meant to be dropped into other sites: say so first. -->
-**The standard viewers ship with it** — you don't have to build one: `open.html` (one source opened at the cited
-value, from a plain link), **Lens** (a reference set, one reference per page), **Peek** (hover a value in any page for
-a crop of its source), the ES module and `.show()`. Drop them into any site with one command, shadcn-style:
-[Drop in the standard viewers](https://zacharyyamaoka.github.io/source-highlighter/how-to/standard-viewers/).
-
-▶ **[Showcase](https://zacharyyamaoka.github.io/source-highlighter/showcase/)** — the viewers and a gallery running live, the API with its real output, and the CI tests of the deployed commit.
-
-📖 **[Docs](https://zacharyyamaoka.github.io/source-highlighter/)** · [Gallery](https://zacharyyamaoka.github.io/source-highlighter/gallery/) · [Contract](https://zacharyyamaoka.github.io/source-highlighter/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/source-highlighter/peps/)
+📖 **[Docs](https://zacharyyamaoka.github.io/source-highlighter/)** · [Gallery](https://zacharyyamaoka.github.io/source-highlighter/gallery/) · [API](https://zacharyyamaoka.github.io/source-highlighter/reference/) · [Decisions](https://zacharyyamaoka.github.io/source-highlighter/peps/)
 <!-- --8<-- [end:overview] -->
 
-## Install
+## Quick start
 
-<!-- --8<-- [start:install] -->
+<!-- --8<-- [start:quickstart] -->
 ```bash
 pip install "source-highlighter @ git+https://github.com/zacharyyamaoka/source-highlighter"
 playwright install chromium        # HTML and text sources are laid out by headless Chromium
 ```
 
-From a checkout: `uv sync && pnpm --dir js install`. The ES module and the viewers are files, not a package to
-install: [vendor them](https://zacharyyamaoka.github.io/source-highlighter/how-to/standard-viewers/) into your app.
-<!-- --8<-- [end:install] -->
-
-## Quick start
-
-<!-- --8<-- [start:quickstart] -->
 ```python
 from source_highlighter import Source, PageBox
 
@@ -55,50 +31,6 @@ result = marked.save("out/j60-box.png", "box")       # the style is picked when 
 print(result.outputs, len(result.marks), "marks")
 ```
 <!-- --8<-- [end:quickstart] -->
-
-## Scope
-
-<!-- --8<-- [start:scope] -->
-**In scope:**
-
-- **The standard viewers** (`open.html`, Lens, Peek), the ES module and `.show()`, ready to drop into any site,
-  shadcn-style via `scripts/vendor.py`.
-- Anchoring a Location on a source: exactly those characters or that box, or a refusal that says why.
-- Painting it in one of the five styles.
-- Two output forms: static (PNG / marked PDF / HTML page) and live (the ES module).
-
-**Out of scope, and where to look instead:**
-
-- **Deciding *what* to mark.** The caller does that: [datasheet-extractor](https://github.com/zacharyyamaoka/datasheet-extractor) or [markdownify](https://github.com/zacharyyamaoka/markdownify).
-- **Capturing and storing sources.** Use `markdownify capture`; `Source.capture()` only calls it.
-- **A full document-management *app*** around the viewers: a library of sources, search across them, editing. The
-  viewers ship here; the app that lists and manages sources is yours, built around them the way
-  [robotparts.dev](https://robotparts.dev)'s datasheet pages and the blackbox_agent dashboard's Sources do.
-- **Turning "this value" into a Location.** That is the describing step below this package (contract §2).
-- **The `Source` type and the selectors.** They live in [source_capture](https://github.com/zacharyyamaoka/source_capture) ("Raw in, Source out", PEP 0001), re-exported here; `Highlighted` and `highlight()` are this package's ("Source in, Highlighted out").
-<!-- --8<-- [end:scope] -->
-
-## Docs
-
-<!-- --8<-- [start:docs-map] -->
-| | |
-|---|---|
-| [Showcase](https://zacharyyamaoka.github.io/source-highlighter/showcase/) | the landing page: viewers and gallery running live, the API, the CI tests |
-| [Tutorial](https://zacharyyamaoka.github.io/source-highlighter/tutorial/) | learn it by doing, simple → complex (the gallery, in order) |
-| [How-to](https://zacharyyamaoka.github.io/source-highlighter/how-to/) | recipes for one goal each: drop in the viewers, use it from Python / CLI / JS, open a source at a Location, check or view a reference set, run the demo |
-| [Reference](https://zacharyyamaoka.github.io/source-highlighter/reference/) | the API, generated from the code, and the CLI |
-| [Explanation](https://zacharyyamaoka.github.io/source-highlighter/explanation/) | why: the [contract](https://zacharyyamaoka.github.io/source-highlighter/explanation/contract/), the `Source` API, the geometry rule, how the tests measure, the [decisions](https://zacharyyamaoka.github.io/source-highlighter/peps/) |
-<!-- --8<-- [end:docs-map] -->
-
-## Decisions
-
-One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all of them on the
-[docs site](https://zacharyyamaoka.github.io/source-highlighter/peps/)).
-
-<!-- package-graph:decisions — generated from docs/peps frontmatter by tools/package_graph.py -->
-- [0002 · Decisions are one markdown file each in docs/peps, with Bases frontmatter](docs/peps/0002-decisions-are-one-markdown-file-each-in-docs.md) — accepted, 2026-12-10
-- [0001 · The `Source` type: one thing every source app passes around](docs/peps/0001-the-source-type.md) — accepted, 2026-11-16
-<!-- /package-graph:decisions -->
 
 ## Built on
 
@@ -122,32 +54,17 @@ One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all o
 | [numpy, pdfplumber, pytest (dev only)](https://docs.pytest.org/) | stock | pixel measurements, fixture generation, tests (BSD-3 / MIT / MIT) |
 | [MkDocs Material + mkdocs-gallery + mkdocstrings (docs only)](https://squidfunk.github.io/mkdocs-material/) | stock | this docs site and its gallery |
 <!-- /package-graph:built-on -->
-
-**Built here, because no stock part does it:** the five styles as one measured rule across both forms; refusing an
-ambiguous anchor instead of guessing; `open.html`, Lens and Peek. PyMuPDF (AGPL) is deliberately not used.
-rough-notation (MIT) would give box/underline a hand-drawn look; v0 draws plain rectangles so the two forms can be
-measured against each other.
 <!-- --8<-- [end:built-on] -->
 
 ## Used by
 
 <!-- --8<-- [start:used-by] -->
-<!-- package-graph:used-by — generated from the other packages' built_on by tools/package_graph.py; never hand-edit -->
-| Project | Uses it for |
-|---|---|
-| [datasheet-extractor](https://zacharyyamaoka.github.io/datasheet-extractor/) | the Sources app's source pane: a value spotlit on its source (ES module, vendored) |
+<!-- package-graph:used-by — generated from the other packages' built_on and pyproject dependencies by tools/package_graph.py; never hand-edit -->
+| Part | Kind | Used for |
+|---|---|---|
+| [datasheet-extractor](https://zacharyyamaoka.github.io/datasheet-extractor/) | ours | drawing a read: `result.highlight()` and every gallery picture (Python, `show` extra, v0.2), and the Sources app's source pane (ES module, vendored) |
+| [source-msgs](https://github.com/zacharyyamaoka/source_msgs) | ours | `show` extra |
 <!-- /package-graph:used-by -->
-
-Not yet on the package standard (no `package.toml`), so listed by hand until they are:
-
-| Project | Uses it for |
-|---|---|
-| [robotparts.dev](https://robotparts.dev) | "See it in the source": opens a datasheet at the cited value |
-| [blackbox_agent](https://github.com/zacharyyamaoka/blackbox_agent) dashboards | the Sources panel, which vendors `open.html` to open each reference at its spot |
-| [markdownify](https://github.com/zacharyyamaoka/markdownify) | its round-trip reports; its truth is this package's test oracle |
-| Clank's Markdownify view | the source pane next to the markdown |
 <!-- --8<-- [end:used-by] -->
-
-## License
 
 MIT

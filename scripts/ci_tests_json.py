@@ -1,9 +1,9 @@
-"""Turn pytest's JUnit XML into site/tests.json, the landing page's test section (Zach, 2026-11-16: "on the landing page
+"""Turn pytest's JUnit XML into showcase/tests.json, the landing page's test section (Zach, 2026-11-16: "on the landing page
 of source highlighter please show the tests and whether they are passing or not").
 
-    python3 scripts/ci_tests_json.py junit.xml site/tests.json
+    python3 scripts/ci_tests_json.py junit.xml showcase/tests.json
 
-Run by .github/workflows/pages.yml after `pytest --junitxml`; the commit, run and runner come from the Actions
+Run by hand after `pytest --junitxml` (the standard docs workflow no longer runs it, 2026-12-12); the commit, run and runner come from the Actions
 environment. WHY from the XML, never a list kept by hand: the page must show what actually ran, on that commit.
 Stdlib only.
 """
