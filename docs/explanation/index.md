@@ -10,6 +10,7 @@ The why behind the package:
 - [How the tests measure](tests.md) — measured rectangles and pixels, never presence.
 - [Decisions](../peps/index.md) — the forks it took and why.
 - [Built on · Used by](graph.md) — where it sits among the other packages.
+- [Versioning](versioning.md) — how its releases are numbered and what each change bumps.
 
 The [showcase](/source-highlighter/showcase/) is built by `uv run python scripts/build_site.py --gim DIR` into `showcase/` (committed);
 the docs workflow builds these docs, and `tools/mkdocs_hooks/showcase.py` stages the live gallery's files and publishes

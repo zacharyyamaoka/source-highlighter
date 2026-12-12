@@ -1,5 +1,7 @@
 [project]
 name = "source-highlighter"
+# WHY static (versioning/1, Zach 2026-12-12): this line is the one truth a dependent pins. Never edit it by hand:
+# `python3 tools/release.py` sets it from the change fragments in changes/ (docs/explanation/versioning.md).
 version = "0.1.0"
 description = "Source + locations + style in, the source highlighted out (PDF, image, HTML, text)."
 authors = [
@@ -18,6 +20,45 @@ dependencies = [
 
 [project.scripts]
 source-highlighter = "source_highlighter.cli:main"
+
+# The changelog (versioning/1): one fragment per change in changes/<slug>.<type>.md; tools/release.py runs towncrier.
+[tool.towncrier]
+directory = "changes"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## {version} — {project_date}"
+# WHY our own template: towncrier's markdown default prints each fragment's slug as an issue link and lists trivial.
+template = "tools/changelog_template.md"
+
+[[tool.towncrier.type]]
+directory = "breaking"
+name = "Breaking"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deprecated"
+name = "Deprecated"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "trivial"
+name = "Trivial"
+showcontent = false
 
 [build-system]
 requires = ["hatchling"]
@@ -46,6 +87,8 @@ dev = [
     "numpy>=2.5.4",
     "pdfplumber>=0.11.10",
     "pytest>=9.2.0",
+    "towncrier>=24.7",
+    "griffe>=1",
 ]
 # WHY pinned majors (package standard, 2026-12-10): every package's site must look the same; bump them in
 # package_template, then `uvx copier update`. mkdocs-gallery 0.10.4 uses ast.Str (gone in Python 3.14): this repo's
